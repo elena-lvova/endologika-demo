@@ -371,7 +371,7 @@
       brandHTML(cinema ? 'Дозированно о главном' : 'Дозированно о главном') +
       '<div class="title-body"><div class="u-tag">' + (cinema ? 'Интерактивный кинотеатр' : 'Региональный клинический разбор') + '</div>' +
       '<h1 class="u-h1">' + (cinema ? 'История вашего пациента' : esc(M.topic)) + '</h1>' +
-      (cinema ? '<div class="title-topic">' + esc(M.topic) + '</div>' : '') +
+      (cinema ? '<div class="title-topic">' + esc(M.topic).replace(' и решения', '<br>и решения') + '</div>' : '') +
       '<div class="title-foot"><div><b>' + esc(M.lecturer) + '</b><div class="muted">' + esc(M.regalia) + '</div></div><div><b>' + esc(M.city) + '</b><div class="muted">' + esc(M.venue) + '<br>' + esc(fmtDate(M.date)) + '</div></div></div></div></div>';
   }
   function renderSlide(it) {
