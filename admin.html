@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Конструктор сеанса — Эндологика</title>
+<title>Мероприятия и программа — Эндологика</title>
 <link rel="stylesheet" href="assets/common.css">
 <style>
   .top { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 24px; background: rgba(13,10,20,.92); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); flex-wrap: wrap; }
@@ -41,6 +41,15 @@
   .saved { font-size: 13px; color: var(--ok); }
   .opts-ed input { margin-top: 4px; }
   .hint { color: var(--faint); font-size: 12.5px; margin-top: 10px; line-height: 1.45; }
+  .evs { display: grid; gap: 8px; }
+  .ev { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left; color: var(--text); width: 100%; }
+  .ev:hover { border-color: rgba(183,156,255,.5); }
+  .ev.on { border-color: var(--violet-2); box-shadow: 0 0 0 1px var(--violet-2) inset; }
+  .ev b { display: block; font-size: 14.5px; }
+  .ev span { color: var(--muted); font-size: 12.5px; }
+  .ev .code { font-family: var(--display); letter-spacing: .08em; font-size: 13px; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+  .ev-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .ev-acts .btn { padding: .45em .75em; font-size: 13px; }
   @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } .it { grid-template-columns: 22px 70px 1fr; } .th { width: 70px; height: 40px; } .it .ops { grid-column: 1 / -1; justify-content: flex-end; } }
 </style>
 </head>
@@ -52,7 +61,13 @@
 <div class="wrap">
   <div>
     <div class="panel">
-      <h2>Мероприятие</h2>
+      <h2>Мероприятия</h2>
+      <p class="d">У каждого мероприятия своя программа, свои слайды спикера и постоянный код зала. Несколько мероприятий могут идти одновременно: голоса не смешиваются.</p>
+      <div class="evs" id="evs"></div>
+      <div class="ev-acts"><button class="btn" id="addC">+ Кинотеатр</button><button class="btn" id="addR">+ Региональное</button><button class="btn ghost" id="delE">Удалить выбранное</button></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>Настройки мероприятия</h2>
       <p class="d">Данные подставляются в титульный слайд, слайды и отчёт.</p>
       <div class="seg" id="mode"><button data-m="cinema">Интерактивный кинотеатр</button><button data-m="regional">Региональное мероприятие</button></div>
       <div class="row"><label class="f" for="topic">Тема</label><input id="topic"></div>
@@ -83,17 +98,30 @@
 (function(){
   const $=(s)=>document.querySelector(s);
   const esc=(t)=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  $('#brand').innerHTML=brandHTML('Конструктор сеанса');
-  let S=SCN.loadSession();
+  $('#brand').innerHTML=brandHTML('Мероприятия и программа');
+  let S=SCN.loadSession(new URLSearchParams(location.search).get('event'));
+  SCN.setActive(S.id);
   const F=['topic','lecturer','regalia','city','venue','date'];
-  F.forEach(k=>{ const e=$('#'+k); e.value=S.meta[k]||''; e.oninput=()=>{ S.meta[k]=e.value; save(); }; });
+  F.forEach(k=>{ const e=$('#'+k); e.oninput=()=>{ S.meta[k]=e.value; save(); drawEvents(); }; });
+  function fillFields(){ F.forEach(k=>{ $('#'+k).value=S.meta[k]||''; }); }
+  const fmtDate=(d)=>{ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||''); return m?m[3]+'.'+m[2]+'.'+m[1]:(d||''); };
+  function drawEvents(){
+    $('#evs').innerHTML=SCN.listEvents().map(e=>'<button class="ev'+(e.id===S.id?' on':'')+'" data-id="'+e.id+'"><div><b>'+esc(e.meta.city||'Без города')+' · '+fmtDate(e.meta.date)+'</b><span>'+(e.meta.mode==='regional'?'Региональное мероприятие':'Интерактивный кинотеатр')+' · '+esc(e.meta.lecturer||'')+'</span></div><span class="code" title="Код зала">'+e.room+'</span></button>').join('');
+    $('#evs').querySelectorAll('.ev').forEach(b=>b.onclick=()=>switchTo(b.dataset.id));
+    $('#delE').disabled=SCN.listEvents().length<2;
+    history.replaceState(null,'','?event='+S.id);
+  }
+  function switchTo(id){ S=SCN.getEvent(id); SCN.setActive(S.id); fillFields(); drawEvents(); drawMode(); drawSeq(); }
+  $('#addC').onclick=()=>switchTo(SCN.addEvent('cinema').id);
+  $('#addR').onclick=()=>switchTo(SCN.addEvent('regional').id);
+  $('#delE').onclick=()=>{ if(SCN.listEvents().length<2) return; SCN.removeEvent(S.id); switchTo(SCN.listEvents()[0].id); };
   function drawMode(){ document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===(S.meta.mode||'cinema'))); drawLib(); }
   document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{
     if(b.dataset.m===S.meta.mode) return;
     S.meta.mode=b.dataset.m;
     S.seq=JSON.parse(JSON.stringify(b.dataset.m==='regional'?SCN.REGIONAL_SEQ:SCN.CINEMA_SEQ));
     if(b.dataset.m==='regional'){ S.meta.topic='Инсулинотерапия в реальной практике: разбор случаев'; } else { S.meta.topic=SCN.DEFAULT_META.topic; }
-    $('#topic').value=S.meta.topic; save(); drawMode(); drawSeq();
+    $('#topic').value=S.meta.topic; save(); drawEvents(); drawMode(); drawSeq();
   });
   const LIB={
     cinema:[['video','Ролик','Знакомство с пациентом'],['menu','Меню ситуаций','5 барьеров с развилками'],['slide','Текстовый слайд','Заголовок и текст'],['poll','Голосование','Свой вопрос залу'],['feedback','Отзыв','Форма на телефонах'],['finale','Итоги','Решения зала и других городов'],['title','Титульный слайд','Лектор, город, дата']],
@@ -183,9 +211,9 @@
   ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{ if(dragI!==null) return; e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,()=>drop.classList.remove('over')));
   drop.addEventListener('drop',e=>{ if(dragI!==null) return; e.preventDefault(); handle([...e.dataTransfer.files]); });
-  $('#open').onclick=()=>{ save(); sessionStorage.removeItem('endo_room'); window.open('screen.html','_blank'); };
-  $('#reset').onclick=()=>{ localStorage.removeItem('endo_session'); S=SCN.loadSession(); F.forEach(k=>$('#'+k).value=S.meta[k]||''); drawMode(); drawSeq(); };
-  drawMode(); drawSeq();
+  $('#open').onclick=()=>{ save(); window.open('screen.html?event='+S.id,'_blank'); };
+  $('#reset').onclick=()=>{ SCN.resetEvents(); S=SCN.loadSession(); SCN.setActive(S.id); fillFields(); drawEvents(); drawMode(); drawSeq(); };
+  fillFields(); drawEvents(); drawMode(); drawSeq();
 })();
 </script>
 </body>

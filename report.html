@@ -29,6 +29,12 @@
   .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
   select { width: auto; }
   h2 { font-family: var(--display); font-weight: 600; font-size: 18px; margin: 32px 0 12px; }
+  th.n { text-align: right; }
+  tr.go { cursor: pointer; } tr.go:hover td { background: rgba(139,92,246,.08); }
+  .seg-f { display: inline-flex; gap: 4px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+  .seg-f button { border: 0; background: transparent; color: var(--muted); padding: 7px 12px; border-radius: 8px; font-weight: 600; font-size: 13px; }
+  .seg-f button.on { background: var(--violet); color: #fff; }
+  .card { overflow-x: auto; }
   .note { color: var(--faint); font-size: 12.5px; margin-top: 8px; }
   @media (max-width: 700px) { .kpis { grid-template-columns: 1fr 1fr; } .bar { grid-template-columns: 1fr 80px 60px; } }
 </style>
@@ -45,18 +51,35 @@
   const LET=['А','Б','В','Г','Д'];
   $('#brand').innerHTML=brandHTML('Отчёт по мероприятию');
   let all={}; try{ all=JSON.parse(localStorage.getItem('endo_reports')||'{}'); }catch(e){}
+  const fmtD=(d)=>{ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||''); return m?m[3]+'.'+m[2]+'.'+m[1]:(d||''); };
   const list=Object.values(all).sort((a,b)=>b.updated-a.updated);
   const want=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
-  $('#pick').innerHTML=list.map(r=>'<option value="'+r.room+'"'+(r.room===want?' selected':'')+'>'+esc(r.meta.city)+' · зал '+r.room+'</option>').join('');
+  $('#pick').innerHTML=list.map(r=>'<option value="'+r.room+'"'+(r.room===want?' selected':'')+'>'+esc(r.meta.city)+' · '+fmtD(r.meta.date)+' · зал '+r.room+'</option>').join('');
   $('#pick').style.display=list.length?'':'none';
   $('#pick').onchange=draw;
+  const fmtDate=(d)=>{ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||''); return m?m[3]+'.'+m[2]+'.'+m[1]:(d||''); };
+  let flt='all';
+  function overview(){
+    const evs=SCN.listEvents();
+    const rows=evs.filter(e=>flt==='all'||(e.meta.mode||'cinema')===flt).map(e=>{
+      const r=all[e.room]; const fb=r?(r.fb||[]):[];
+      const avg=fb.length?(fb.reduce((a,b)=>a+(+b.rating||0),0)/fb.length).toFixed(1).replace('.',','):'—';
+      return '<tr'+(r?' class="go" data-room="'+e.room+'"':'')+'><td>'+esc(e.meta.city)+'</td><td>'+fmtDate(e.meta.date)+'</td><td>'+(e.meta.mode==='regional'?'Региональное':'Кинотеатр')+'</td><td>'+e.room+'</td><td class="n">'+(r?r.voters:'—')+'</td><td class="n">'+(r?fb.length:'—')+'</td><td class="n">'+avg+'</td><td>'+(r?'Проведено':'Ещё не проводилось')+'</td></tr>';
+    }).join('');
+    return '<h2>Все мероприятия</h2><div class="seg-f"><button data-f="all"'+(flt==='all'?' class="on"':'')+'>Все</button><button data-f="cinema"'+(flt==='cinema'?' class="on"':'')+'>Кинотеатр</button><button data-f="regional"'+(flt==='regional'?' class="on"':'')+'>Региональные</button></div>'+
+      '<div class="card"><table><thead><tr><th>Город</th><th>Дата</th><th>Формат</th><th>Код зала</th><th class="n">Участников</th><th class="n">Отзывов</th><th class="n">Оценка</th><th>Статус</th></tr></thead><tbody>'+(rows||'<tr><td colspan="8">Нет мероприятий этого формата</td></tr>')+'</tbody></table><div class="note">Нажмите на проведённое мероприятие, чтобы открыть его отчёт. В демо данные хранятся в этом браузере, в проекте — на сервере, по всем залам сезона сразу.</div></div>';
+  }
+  function bindOverview(){
+    document.querySelectorAll('.seg-f button').forEach(b=>b.onclick=()=>{ flt=b.dataset.f; draw(); });
+    document.querySelectorAll('tr.go').forEach(t=>t.onclick=()=>{ $('#pick').value=t.dataset.room; draw(); scrollTo({top:0,behavior:'smooth'}); });
+  }
   function cur(){ return all[$('#pick').value]||list[0]; }
   function draw(){
     const r=cur();
-    if(!r){ $('#w').innerHTML='<div class="empty"><h1>Пока нет данных</h1><p>Проведите демо-сеанс на <a href="screen.html">экране зала</a>: отчёт появится здесь автоматически.</p></div>'; return; }
+    if(!r){ $('#w').innerHTML='<div class="empty"><h1>Пока нет данных</h1><p>Проведите демо-сеанс на <a href="screen.html">экране зала</a>: отчёт появится здесь автоматически.</p></div>'+overview(); bindOverview(); return; }
     const P=Object.entries(r.polls).filter(([k,p])=>p.total>0);
     const fb=r.fb||[]; const avg=fb.length?(fb.reduce((a,b)=>a+(+b.rating||0),0)/fb.length).toFixed(1).replace('.',','):'—';
-    let h='<span class="tag">'+(r.meta.mode==='regional'?'Региональное мероприятие':'Интерактивный кинотеатр')+'</span><h1>'+esc(r.meta.topic)+'</h1><div class="sub">'+esc(r.meta.city)+' · '+esc(r.meta.venue)+' · '+esc(r.meta.date)+' · '+esc(r.meta.lecturer)+'</div>'+
+    let h='<span class="tag">'+(r.meta.mode==='regional'?'Региональное мероприятие':'Интерактивный кинотеатр')+'</span><h1>'+esc(r.meta.topic)+'</h1><div class="sub">'+esc(r.meta.city)+' · '+esc(r.meta.venue)+' · '+fmtD(r.meta.date)+' · '+esc(r.meta.lecturer)+'</div>'+
       '<div class="kpis"><div class="kpi"><b>'+r.voters+'</b><span>участников голосования</span></div><div class="kpi"><b>'+P.length+'</b><span>вопросов с ответами</span></div><div class="kpi"><b>'+fb.length+'</b><span>отзывов</span></div><div class="kpi"><b>'+avg+'</b><span>средняя оценка</span></div></div>';
     h+='<h2>Голосования</h2>';
     h+=P.length?P.map(([k,p])=>{ let w=0; p.counts.forEach((c,i)=>{ if(c>p.counts[w]) w=i; }); return '<div class="card"><span class="tag">'+esc(p.label)+'</span><h3>'+esc(p.q)+'</h3>'+p.opts.map((o,i)=>{const pc=p.total?Math.round(p.counts[i]*100/p.total):0;return '<div class="bar'+(i===w?' win':'')+'"><span><b>'+LET[i]+'.</b> '+esc(o)+'</span><span class="tr"><i style="width:'+pc+'%"></i></span><span class="v">'+pc+'% · '+p.counts[i]+'</span></div>';}).join('')+'</div>'; }).join(''):'<div class="card sub">Голосований с ответами пока нет</div>';
@@ -69,7 +92,7 @@
     h+='<h2>Сезон 2027: сводка по городам</h2><div class="card"><table><thead><tr><th>Город</th><th class="n">Участников</th><th class="n">Ситуация 1: вариант Б</th></tr></thead><tbody>'+
       SCN.CITIES.map(x=>'<tr><td>'+esc(x.city)+'</td><td class="n">'+x.n+'</td><td class="n">'+x.s1_q2[1]+'%</td></tr>').join('')+
       '<tr><td><b>'+esc(r.meta.city)+'</b> (этот сеанс)</td><td class="n">'+r.voters+'</td><td class="n">'+(r.polls.s1_q2&&r.polls.s1_q2.total?Math.round(r.polls.s1_q2.counts[1]*100/r.polls.s1_q2.total)+'%':'—')+'</td></tr></tbody></table><div class="note">Данные других городов в демо условные. В проекте сводка собирается автоматически по всем мероприятиям сезона.</div></div>';
-    $('#w').innerHTML=h;
+    $('#w').innerHTML=h+overview(); bindOverview();
   }
   $('#csv').onclick=()=>{
     const r=cur(); if(!r) return;

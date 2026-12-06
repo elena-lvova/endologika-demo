@@ -1,11 +1,11 @@
 (function () {
   const { IMG, PATIENT, NODES, SITUATIONS, FEEDBACK, CITIES } = SCN;
-  const S = SCN.loadSession();
   const LET = ['А', 'Б', 'В', 'Г', 'Д'];
   const qs = new URLSearchParams(location.search);
-  const genRoom = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
-  const room = (qs.get('room') || sessionStorage.getItem('endo_room') || genRoom()).toUpperCase();
-  sessionStorage.setItem('endo_room', room);
+  // мероприятие из ссылки (?event=…); код зала закреплён за мероприятием
+  const S = SCN.loadSession(qs.get('event'));
+  if (!qs.get('event')) { qs.set('event', S.id); history.replaceState(null, '', '?' + qs.toString()); }
+  const room = (qs.get('room') || S.room).toUpperCase();
   const voteUrl = RT.baseUrl() + 'vote.html?room=' + room;
   const remoteUrl = RT.baseUrl() + 'remote.html?room=' + room;
 
@@ -28,17 +28,28 @@
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
 
   // ---------- масштаб сцены 16:9 ----------
+  // В окне браузера сцена встаёт над панелью управления и ничего не перекрывает.
+  // Во весь экран сцена занимает весь экран, панель появляется только у нижнего края.
   function fit() {
-    const w = Math.min(innerWidth, innerHeight * 16 / 9);
+    const full = !!document.fullscreenElement;
+    document.body.classList.toggle('is-full', full);
+    const bar = $('#ctrl');
+    if (full && bar) bar.classList.add('hide');
+    const reserve = full || !bar ? 0 : bar.offsetHeight + 24;
+    const H = innerHeight - reserve;
+    const w = Math.min(innerWidth, H * 16 / 9);
     stage.style.width = w + 'px';
     stage.style.height = (w * 9 / 16) + 'px';
+    stage.style.top = (H / 2) + 'px';
     stage.style.setProperty('--u', (w / 100) + 'px');
   }
-  addEventListener('resize', fit); fit();
+  addEventListener('resize', fit); document.addEventListener('fullscreenchange', fit); fit();
 
   // ---------- связь ----------
   const net = RT.connect(room, onMsg, (on) => $('#netDot').classList.toggle('on', on));
   $('#roomCode').textContent = room;
+  $('#evName').textContent = S.meta.city + ' · ' + (S.meta.mode === 'regional' ? 'региональное' : 'кинотеатр');
+  document.title = 'Экран зала ' + room + ' — ' + S.meta.city;
 
   function view() {
     if (pos.node === '@fork') return { kind: 'fork' };
@@ -145,9 +156,16 @@
       if (p.closed) return branch(v.id, majority(v.id, v.node.opts.length));
       p.open = true; render(); return broadcast(true);
     }
-    if (v.kind === 'fork') return goMenu();
+    // кликер: «вперёд» в меню и на развилке запускает следующую непройденную ситуацию,
+    // когда все пройдены — программа идёт дальше (отзыв, итоги)
+    if (v.kind === 'menu' || v.kind === 'fork') {
+      const s = nextSituation();
+      if (s) return enterSituation(s.n);
+      return cmd('seqnext');
+    }
     seqNext();
   }
+  function nextSituation() { return SITUATIONS.find((x) => x.ok && !doneSit.has(x.n)); }
   function prev() {
     if (!hist.length) return;
     pos = hist.pop(); say = null; render(); broadcast(true);
@@ -322,8 +340,12 @@
         (s.img ? '<span class="ph" style="background-image:url(' + IMG[s.img] + ')"></span>' : '') +
         (s.pov ? '<span class="pov-tag">Игровой режим</span>' : '') +
         '<span class="n">' + s.n + '</span><h3>' + esc(s.title) + '</h3><p>' + esc(s.sub) + '</p></button>').join('') +
-      '</div><div class="hint">Ситуации 1 и 2 доступны в демо. «Далее» — продолжить программу сеанса</div></div>';
+      '</div><div class="hint">' + menuHint() + '</div></div>';
     scene.querySelectorAll('.sit.ok').forEach((b) => b.addEventListener('click', () => enterSituation(+b.dataset.n)));
+  }
+  function menuHint() {
+    const s = nextSituation();
+    return 'Ситуации 1 и 2 доступны в демо. Кликер «вперёд» — ' + (s ? 'ситуация ' + s.n : 'дальше по программе: отзыв и итоги') + '. Можно выбрать любую ситуацию мышью';
   }
   function renderFork() {
     const node = lastVote ? NODES[lastVote] : null;
@@ -340,7 +362,7 @@
       '<button class="fbtn" data-a="fork"><span class="ic">↺</span>Вернуться к развилке<small>Итоги голосования, можно запустить любой вариант</small></button>' +
       '<button class="fbtn" data-a="alt"><span class="ic">⇄</span>Другая концовка<small>Показать окончание, которое зал не выбрал</small></button>' +
       '<button class="fbtn" data-a="menu"><span class="ic">▦</span>Выбрать другую ситуацию<small>Вернуться в меню ситуаций</small></button>' +
-      '</div></div>';
+      '</div><div class="hint">Кликер: «вперёд» — ' + (nextSituation() ? 'ситуация ' + nextSituation().n : 'дальше по программе') + ' · кнопка затемнения (B) — другая концовка · «назад» — к окончанию</div></div>';
     scene.querySelectorAll('.fbtn').forEach((b) => b.addEventListener('click', () => cmd(b.dataset.a)));
   }
   function renderFb() {
@@ -462,12 +484,15 @@
     if (e.target.matches('input,textarea')) return;
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+    else if (['b', 'B', 'и', 'И', '.', 'ю'].includes(e.key)) { e.preventDefault(); if (lastVote) alt(); }
     else if (e.key === 's' || e.key === 'ы') simulate();
     else if (e.key === 'f' || e.key === 'а') $('#bFull').click();
     else if (e.key === 'Escape') $('#modal').hidden = true;
   });
   const ctrl = $('#ctrl'); let hideT;
-  const showCtrl = () => { ctrl.classList.remove('hide'); clearTimeout(hideT); hideT = setTimeout(() => { if (!ctrl.matches(':hover')) ctrl.classList.add('hide'); }, 3500); };
+  const showCtrl = (e) => {
+    if (document.fullscreenElement && e && e.clientY !== undefined && e.clientY < innerHeight - 120) return;
+    ctrl.classList.remove('hide'); clearTimeout(hideT); hideT = setTimeout(() => { if (!ctrl.matches(':hover')) ctrl.classList.add('hide'); }, 3500); };
   addEventListener('mousemove', showCtrl); addEventListener('touchstart', showCtrl); showCtrl();
 
   render(); broadcast(true);

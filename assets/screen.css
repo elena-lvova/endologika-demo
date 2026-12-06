@@ -213,3 +213,6 @@ body.screen { height: 100vh; overflow: hidden; background: #000; }
 .modal-card a { color: var(--violet-2); word-break: break-all; font-size: 14px; }
 .vid.pov .vid-caption { top: calc(var(--u)*18); left: calc(var(--u)*1.6); }
 .title.reg .frames { right: calc(var(--u)*-22); opacity: .7; }
+
+.fork .hint { position: relative; max-width: 80%; }
+.menu .hint { flex: none; }

@@ -182,7 +182,7 @@ window.SCN = (function () {
   const CINEMA_SEQ = [
     { type: 'title' },
     { type: 'video', node: 'intro' },
-    { type: 'slide', title: 'Почему пациент говорит «я подумаю»', text: 'Здесь идут слайды лектора. Менеджер загружает их в конструкторе сеанса и ставит между роликами — без сборки в iSpring.' },
+    { type: 'slide', title: 'Почему пациент говорит «я подумаю»', text: 'Здесь идут слайды лектора. Менеджер загружает их в разделе «Мероприятия и программа» и ставит между роликами — без сборки в iSpring.' },
     { type: 'menu' },
     { type: 'feedback' },
     { type: 'finale' }
@@ -190,7 +190,7 @@ window.SCN = (function () {
 
   const REGIONAL_SEQ = [
     { type: 'title' },
-    { type: 'slide', title: 'Клинический случай', text: 'Пациентка 61 года, СД 2 типа 7 лет. Слайды лектора загружаются в конструкторе.' },
+    { type: 'slide', title: 'Клинический случай', text: 'Пациентка 61 года, СД 2 типа 7 лет. Слайды лектора загружаются в разделе «Мероприятия и программа».' },
     { type: 'poll', q: 'Какую тактику вы выберете?', opts: ['Интенсифицировать таблетированную терапию', 'Начать базальный инсулин', 'Сначала обучение и самоконтроль'] },
     { type: 'slide', title: 'Разбор', text: 'Слайды лектора с обсуждением тактики.' },
     { type: 'poll', q: 'Что чаще всего мешает старту инсулина у ваших пациентов?', opts: ['Страх инъекций', 'Страх гипогликемии', 'Набор веса', 'Отношение близких'] },
@@ -198,14 +198,42 @@ window.SCN = (function () {
     { type: 'finale' }
   ];
 
-  function loadSession() {
-    try {
-      const s = JSON.parse(localStorage.getItem('endo_session') || 'null');
-      if (s && s.seq && s.meta) return s;
-    } catch (e) {}
-    return { meta: { ...DEFAULT_META }, seq: JSON.parse(JSON.stringify(CINEMA_SEQ)) };
+  // ---------- мероприятия: у каждого свои настройки, программа и постоянный код зала ----------
+  const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const genCode = (n) => Array.from({ length: n }, () => ALPH[Math.floor(Math.random() * ALPH.length)]).join('');
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  function makeEvent(mode, meta) {
+    const m = { ...DEFAULT_META, ...(meta || {}), mode: mode || 'cinema' };
+    if (m.mode === 'regional' && !(meta && meta.topic)) m.topic = 'Инсулинотерапия в реальной практике: разбор случаев';
+    return { id: 'e' + genCode(6).toLowerCase(), room: genCode(4), meta: m, seq: clone(m.mode === 'regional' ? REGIONAL_SEQ : CINEMA_SEQ) };
   }
-  function saveSession(s) { localStorage.setItem('endo_session', JSON.stringify(s)); }
+  function seedEvents() {
+    let first = null;
+    try { const old = JSON.parse(localStorage.getItem('endo_session') || 'null'); if (old && old.seq && old.meta) first = { ...makeEvent(old.meta.mode, old.meta), seq: old.seq }; } catch (e) {}
+    const list = [
+      first || makeEvent('cinema'),
+      makeEvent('cinema', { city: 'Казань', venue: 'Конференц-зал гостиницы', lecturer: 'Олег Викторович Соколов', regalia: 'к. м. н., доцент кафедры эндокринологии' }),
+      makeEvent('regional', { city: 'Самара', venue: 'Конференц-зал', date: '2027-03-21', lecturer: 'Марина Андреевна Лебедева', regalia: 'к. м. н., главный внештатный эндокринолог' })
+    ];
+    return { list, active: list[0].id };
+  }
+  function readStore() {
+    try { const st = JSON.parse(localStorage.getItem('endo_events') || 'null'); if (st && st.list && st.list.length) return st; } catch (e) {}
+    const st = seedEvents(); writeStore(st); return st;
+  }
+  function writeStore(st) { localStorage.setItem('endo_events', JSON.stringify(st)); }
+  function listEvents() { return readStore().list; }
+  function getEvent(id) { const st = readStore(); return st.list.find((e) => e.id === id) || st.list.find((e) => e.id === st.active) || st.list[0]; }
+  function loadSession(id) { return getEvent(id); }
+  function saveSession(ev) {
+    const st = readStore(); const i = st.list.findIndex((e) => e.id === ev.id);
+    if (i >= 0) st.list[i] = ev; else st.list.push(ev);
+    writeStore(st);
+  }
+  function setActive(id) { const st = readStore(); st.active = id; writeStore(st); }
+  function addEvent(mode) { const st = readStore(); const ev = makeEvent(mode); st.list.push(ev); st.active = ev.id; writeStore(st); return ev; }
+  function removeEvent(id) { const st = readStore(); if (st.list.length < 2) return; st.list = st.list.filter((e) => e.id !== id); if (st.active === id) st.active = st.list[0].id; writeStore(st); }
+  function resetEvents() { localStorage.removeItem('endo_events'); localStorage.removeItem('endo_session'); localStorage.removeItem('endo_reports'); }
 
-  return { IMG, PATIENT, NODES, SITUATIONS, FEEDBACK, CITIES, DEFAULT_META, CINEMA_SEQ, REGIONAL_SEQ, loadSession, saveSession };
+  return { IMG, PATIENT, NODES, SITUATIONS, FEEDBACK, CITIES, DEFAULT_META, CINEMA_SEQ, REGIONAL_SEQ, loadSession, saveSession, listEvents, getEvent, setActive, addEvent, removeEvent, resetEvents, makeEvent };
 })();
