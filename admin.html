@@ -40,6 +40,21 @@
   .drop b { color: var(--text); }
   .saved { font-size: 13px; color: var(--ok); }
   .opts-ed input { margin-top: 4px; }
+  .meta select { margin-top: 6px; width: 100%; font: inherit; font-size: 13.5px; padding: .5em .65em; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; }
+  .vrow { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  .mini { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: .35em .7em; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .mini:hover { border-color: rgba(255,255,255,.35); }
+  .own { font-size: 12px; color: var(--lime, #c6e05a); }
+  .sits { margin-top: 8px; display: grid; gap: 6px; }
+  .sitr { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: rgba(255,255,255,.02); }
+  .sitr.off { opacity: .5; }
+  .sitr .hd { display: flex; align-items: center; gap: 8px; }
+  .sitr .hd b { font-size: 13.5px; flex: 1; }
+  .sitr .hd label { white-space: nowrap; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .sitr .hd button { width: 26px; height: 26px; padding: 0; }
+  .clips { margin-top: 6px; display: grid; gap: 4px; }
+  .clip { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); }
+  .clip b { color: var(--text); font-weight: 600; font-size: 12.5px; display: inline; }
   .hint { color: var(--faint); font-size: 12.5px; margin-top: 10px; line-height: 1.45; }
   .evs { display: grid; gap: 8px; }
   .ev { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left; color: var(--text); width: 100%; }
@@ -115,7 +130,7 @@
   $('#delE').onclick=()=>{ if(SCN.listEvents().length<2) return; SCN.removeEvent(S.id); switchTo(SCN.listEvents()[0].id); };
   function drawMode(){ drawLib(); }
   const LIB={
-    cinema:[['video','Ролик','Знакомство с пациентом'],['menu','Меню ситуаций','5 барьеров с развилками'],['slide','Слайд лектора','Заголовок и текст'],['poll','Вопрос лектора','Своё голосование залу'],['feedback','Отзыв','Форма на телефонах'],['finale','Итоги','Решения зала и других городов'],['title','Титульный слайд','Лектор, город, дата']],
+    cinema:[['video','Ролик','Из библиотеки или свой файл'],['menu','Меню ситуаций','5 барьеров с развилками'],['slide','Слайд лектора','Заголовок и текст'],['poll','Вопрос лектора','Своё голосование залу'],['feedback','Отзыв','Форма на телефонах'],['finale','Итоги','Решения зала и других городов'],['title','Титульный слайд','Лектор, город, дата']],
   };
   function drawLib(){
     $('#lib').innerHTML=LIB.cinema.map(([t,n,d])=>'<button data-t="'+t+'">'+n+'<small>'+d+'</small></button>').join('');
@@ -131,26 +146,58 @@
   const NAMES={title:'Титульный слайд',video:'Ролик',menu:'Меню ситуаций',slide:'Слайд спикера',poll:'Голосование',feedback:'Отзыв',finale:'Итоги сеанса'};
   function thumb(it){
     if(it.type==='slide'&&it.img) return '<div class="th" style="background-image:url('+it.img+')"></div>';
-    if(it.type==='video') return '<div class="th" style="background-image:url('+SCN.IMG[SCN.NODES[it.node].img]+')"></div>';
+    if(it.type==='video') return it.key?'<div class="th">Свой ролик</div>':'<div class="th" style="background-image:url('+SCN.IMG[(SCN.NODES[it.node]||SCN.NODES.intro).img]+')"></div>';
     if(it.type==='menu') return '<div class="th" style="background-image:url('+SCN.IMG.office+')"></div>';
     return '<div class="th'+(it.type==='slide'?' slide':'')+'">'+NAMES[it.type]+'</div>';
   }
   function body(it,i){
     if(it.type==='title') return '<b>Титульный слайд</b><span>'+esc(S.meta.lecturer)+' · '+esc(S.meta.city)+'</span>';
-    if(it.type==='video') return '<b>Ролик: '+esc(SCN.NODES[it.node].label)+'</b><span>Андрей Николаевич, 56 лет · демо-кадр</span>';
-    if(it.type==='menu') return '<b>Меню ситуаций</b><span>Ролики барьеров, голосования и окончания — внутри</span>';
+    if(it.type==='video'){
+      const sel='<select data-k="node" data-i="'+i+'" aria-label="Ролик из библиотеки"'+(it.key?' disabled':'')+'>'+SCN.CLIPS.map(c=>'<option value="'+c+'"'+(c===it.node?' selected':'')+'>'+esc(SCN.clipName(c))+'</option>').join('')+'</select>';
+      return '<b>Ролик</b>'+sel+'<div class="vrow">'+(it.key?'<span class="own">Свой файл: '+esc(it.name||'')+'</span><button class="mini" data-own-clear="'+i+'">Вернуть ролик из библиотеки</button>':'<button class="mini" data-own="'+i+'">Заменить своим файлом</button>')+'</div>';
+    }
+    if(it.type==='menu') return '<b>Меню ситуаций</b><span>Порядок ситуаций, показ в меню и замена роликов внутри ситуации</span>'+sitsHTML();
     if(it.type==='slide' && it.img) return '<b>Слайд спикера</b><span>'+esc(it.name||'Загруженный файл')+'</span>';
     if(it.type==='slide') return '<b>Текстовый слайд</b><input data-k="title" data-i="'+i+'" value="'+esc(it.title)+'" aria-label="Заголовок"><textarea data-k="text" data-i="'+i+'" rows="2" aria-label="Текст">'+esc(it.text)+'</textarea>';
     if(it.type==='poll') return '<b>Голосование</b><input data-k="q" data-i="'+i+'" value="'+esc(it.q)+'" aria-label="Вопрос"><div class="opts-ed">'+it.opts.map((o,j)=>'<input data-k="o" data-j="'+j+'" data-i="'+i+'" value="'+esc(o)+'" aria-label="Вариант '+(j+1)+'">').join('')+'</div>';
     if(it.type==='feedback') return '<b>Отзыв</b><span>Оценка, близость ситуаций к практике, тема следующего сеанса</span>';
     return '<b>Итоги сеанса</b><span>Решения зала, сравнение с другими городами, финальные титры</span>';
   }
+  const CLBL={s1_clues:'Улики',s1_dialog:'Диалог',s2_intro:'Вход в приём',s2_r1a:'Ответ на реплику А',s2_r1b:'Ответ на реплику Б',s2_r1c:'Ответ на реплику В',s2_end_good:'Финал: договорились',s2_end_bad:'Финал: не договорились'};
+  function sitsList(){
+    const base=SCN.SITUATIONS.map(x=>x.n);
+    let l=Array.isArray(S.sits)&&S.sits.length?S.sits.filter(x=>base.includes(x.n)):[];
+    base.forEach(n=>{ if(!l.find(x=>x.n===n)) l.push({n,on:true}); });
+    S.sits=l; return l;
+  }
+  function sitsHTML(){
+    const media=S.media||{};
+    return '<div class="sits">'+sitsList().map((x,k)=>{
+      const s=SCN.SITUATIONS.find(y=>y.n===x.n);
+      const clips=s.ok?SCN.sitClips(s.n):[];
+      return '<div class="sitr'+(x.on===false?' off':'')+'"><div class="hd"><b>'+(k+1)+'. '+esc(s.title)+'</b>'+
+        '<label><input type="checkbox" data-son="'+k+'"'+(x.on===false?'':' checked')+'> в меню</label>'+
+        '<button class="mini" data-sup="'+k+'" title="Выше">↑</button><button class="mini" data-sdn="'+k+'" title="Ниже">↓</button></div>'+
+        (clips.length?'<div class="clips">'+clips.map(c=>{ const m=media[c];
+          return '<div class="clip"><span><b>'+esc(CLBL[c]||SCN.NODES[c].label)+'</b>'+(m&&m.key?' · <span class="own">свой файл: '+esc(m.name)+'</span>':'')+'</span>'+
+            (m&&m.key?'<button class="mini" data-mclear="'+c+'">Вернуть</button>':'<button class="mini" data-mrep="'+c+'">Заменить</button>')+'</div>'; }).join('')+'</div>'
+          :'<div class="clips"><span style="font-size:12px;color:var(--muted)">Ролики — в полной версии</span></div>')+
+        '</div>';
+    }).join('')+'</div>';
+  }
+  // выбор видеофайла
+  function pickVideo(cb){
+    const inp=document.createElement('input'); inp.type='file'; inp.accept='video/mp4,video/webm,video/quicktime,video/*';
+    inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return; const key='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      try{ await SCN.MEDIA.put(key,f); cb(key,f.name); }catch(e){ $('#saved').textContent='Не удалось сохранить файл в браузере'; } };
+    inp.click();
+  }
   let dragI=null;
   function drawSeq(){
     $('#seq').innerHTML=S.seq.map((it,i)=>'<div class="it" draggable="true" data-i="'+i+'"><div><div class="grip" title="Перетащить">⠿</div><div class="num">'+(i+1)+'</div></div>'+thumb(it)+'<div class="meta">'+body(it,i)+'</div><div class="ops"><button data-op="up" title="Выше">↑</button><button data-op="down" title="Ниже">↓</button><button data-op="del" title="Удалить">✕</button></div></div>').join('');
     $('#seq').querySelectorAll('.it').forEach(el=>{
       const i=+el.dataset.i;
-      el.addEventListener('dragstart',e=>{ if(e.target.closest('input,textarea')){e.preventDefault();return;} dragI=i; el.classList.add('drag'); e.dataTransfer.effectAllowed='move'; });
+      el.addEventListener('dragstart',e=>{ if(e.target.closest('input,textarea,select,button')){e.preventDefault();return;} dragI=i; el.classList.add('drag'); e.dataTransfer.effectAllowed='move'; });
       el.addEventListener('dragend',()=>{ el.classList.remove('drag'); });
       el.addEventListener('dragover',e=>{ if(dragI===null) return; e.preventDefault(); el.classList.add('over'); });
       el.addEventListener('dragleave',()=>el.classList.remove('over'));
@@ -165,8 +212,18 @@
       el.querySelectorAll('[data-k]').forEach(inp=>inp.oninput=()=>{
         const it=S.seq[+inp.dataset.i]; const k=inp.dataset.k;
         if(k==='o') it.opts[+inp.dataset.j]=inp.value; else it[k]=inp.value; save();
+        if(k==='node') drawSeq();
       });
     });
+    const Q=(sel,fn)=>$('#seq').querySelectorAll(sel).forEach(b=>{ b.addEventListener('click',e=>{ e.stopPropagation(); fn(b); }); });
+    $('#seq').querySelectorAll('select[data-k]').forEach(sl=>sl.onchange=()=>{ S.seq[+sl.dataset.i].node=sl.value; save(); drawSeq(); });
+    Q('[data-own]',b=>pickVideo((key,name)=>{ const it=S.seq[+b.dataset.own]; it.key=key; it.name=name; save(); drawSeq(); }));
+    Q('[data-own-clear]',b=>{ const it=S.seq[+b.dataset.ownClear]; if(it.key) SCN.MEDIA.del(it.key).catch(()=>{}); delete it.key; delete it.name; save(); drawSeq(); });
+    Q('[data-sup]',b=>{ const k=+b.dataset.sup, l=S.sits; if(k>0){ [l[k-1],l[k]]=[l[k],l[k-1]]; save(); drawSeq(); } });
+    Q('[data-sdn]',b=>{ const k=+b.dataset.sdn, l=S.sits; if(k<l.length-1){ [l[k+1],l[k]]=[l[k],l[k+1]]; save(); drawSeq(); } });
+    $('#seq').querySelectorAll('[data-son]').forEach(c=>c.onchange=()=>{ S.sits[+c.dataset.son].on=c.checked; save(); drawSeq(); });
+    Q('[data-mrep]',b=>pickVideo((key,name)=>{ S.media=S.media||{}; S.media[b.dataset.mrep]={key,name}; save(); drawSeq(); }));
+    Q('[data-mclear]',b=>{ const m=(S.media||{})[b.dataset.mclear]; if(m&&m.key) SCN.MEDIA.del(m.key).catch(()=>{}); delete S.media[b.dataset.mclear]; save(); drawSeq(); });
   }
   let saveT;
   function save(){

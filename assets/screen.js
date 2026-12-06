@@ -13,6 +13,23 @@
   const stage = $('#stage'), scene = $('#scene'), hud = $('#hud');
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  // ---------- настройки программы из конструктора ----------
+  const OWN = {}; // key -> objectURL своих роликов
+  if (Array.isArray(S.sits) && S.sits.length) {
+    const order = S.sits.map((x) => x.n); const off = new Set(S.sits.filter((x) => x.on === false).map((x) => x.n));
+    const sorted = SITUATIONS.slice().sort((a, b) => order.indexOf(a.n) - order.indexOf(b.n)).filter((s) => !off.has(s.n));
+    SITUATIONS.length = 0; sorted.forEach((s) => SITUATIONS.push(s));
+  }
+  async function initMedia() {
+    const media = S.media || {};
+    const keys = Object.values(media).filter((m) => m && m.key).map((m) => m.key).concat(S.seq.filter((it) => it.key).map((it) => it.key));
+    for (const k of keys) { try { const b = await SCN.MEDIA.get(k); if (b) OWN[k] = URL.createObjectURL(b); } catch (e) {} }
+    Object.keys(media).forEach((id) => {
+      const m = media[id], n = NODES[id]; if (!n || !m) return;
+      if (m.key && OWN[m.key]) { n.video = OWN[m.key]; n.blob = true; }
+    });
+  }
+
   // ---------- состояние ----------
   let pos = { seq: 0, node: null };
   const hist = [];
@@ -62,7 +79,7 @@
     if (pos.node === '@fork') return { kind: 'fork' };
     if (pos.node) { const n = NODES[pos.node]; return { kind: n.kind, node: n, id: pos.node }; }
     const it = S.seq[pos.seq] || { type: 'finale' };
-    if (it.type === 'video') return { kind: 'video', node: NODES[it.node], id: it.node, seqItem: it };
+    if (it.type === 'video') { if (it.key && OWN[it.key]) return { kind: 'video', node: { kind: 'video', img: 'intro', label: it.name || 'Свой ролик', video: OWN[it.key], blob: true, subs: [] }, id: 'own_' + it.key, seqItem: it }; return { kind: 'video', node: NODES[it.node] || NODES.intro, id: it.node, seqItem: it }; }
     if (it.type === 'poll') return { kind: 'vote', node: { q: it.q, opts: it.opts.map((t) => ({ text: t })), label: 'Голосование' }, id: 'seq' + pos.seq, seqItem: it };
     return { kind: it.type, item: it };
   }
@@ -234,7 +251,7 @@
   // настоящий ролик (видеофайл) вместо демо-кадра
   function renderClip(v) {
     const n = v.node;
-    scene.innerHTML = '<div class="vid clip"><video id="clip" playsinline preload="auto"><source src="' + n.video + '" type="video/mp4"><source src="' + n.video.replace('.mp4', '.webm') + '" type="video/webm"></video>' +
+    scene.innerHTML = '<div class="vid clip"><video id="clip" playsinline preload="auto">' + (n.blob ? '<source src="' + n.video + '">' : '<source src="' + n.video + '" type="video/mp4"><source src="' + n.video.replace('.mp4', '.webm') + '" type="video/webm">') + '</video>' +
       '<div class="clip-sound" id="clipSound" hidden>Нажмите, чтобы включить звук</div>' +
       '<div class="vid-end" id="vend">Далее →</div><div class="vid-bar"><i id="vbar"></i></div></div>';
     const el = $('#clip'), bar = $('#vbar');
@@ -381,16 +398,17 @@
   }
   function renderMenu() {
     scene.innerHTML = '<div class="menu"><div><div class="u-tag">Андрей Николаевич, 56 лет</div><h2 class="u-h2" style="margin-top:.3em">Выберите ситуацию</h2></div><div class="menu-grid">' +
-      SITUATIONS.map((s) => '<button class="sit ' + (s.ok ? 'ok' : 'off') + (doneSit.has(s.n) ? ' done' : '') + '" data-n="' + s.n + '"' + (s.ok ? '' : ' disabled') + '>' +
+      SITUATIONS.map((s, si) => '<button class="sit ' + (s.ok ? 'ok' : 'off') + (doneSit.has(s.n) ? ' done' : '') + '" data-n="' + s.n + '"' + (s.ok ? '' : ' disabled') + '>' +
         (s.img ? '<span class="ph" style="background-image:url(' + IMG[s.img] + ')"></span>' : '') +
         (s.pov ? '<span class="pov-tag">Игровой режим</span>' : '') +
-        '<span class="n">' + s.n + '</span><h3>' + esc(s.title) + '</h3><p>' + esc(s.sub) + '</p></button>').join('') +
+        '<span class="n">' + (si + 1) + '</span><h3>' + esc(s.title) + '</h3><p>' + esc(s.sub) + '</p></button>').join('') +
       '</div><div class="hint">' + menuHint() + '</div></div>';
     scene.querySelectorAll('.sit.ok').forEach((b) => b.addEventListener('click', () => enterSituation(+b.dataset.n)));
   }
   function menuHint() {
     const s = nextSituation();
-    return 'Ситуации 1 и 2 доступны в демо. Кликер «вперёд» — ' + (s ? 'ситуация ' + s.n : 'дальше по программе: отзыв и итоги') + '. Можно выбрать любую ситуацию мышью';
+    const ok = SITUATIONS.map((x, i) => x.ok ? i + 1 : 0).filter(Boolean);
+    return 'В демо доступны ситуации ' + ok.join(' и ') + '. Кликер «вперёд» — ' + (s ? 'ситуация ' + (SITUATIONS.indexOf(s) + 1) : 'дальше по программе: отзыв и итоги') + '. Можно выбрать любую ситуацию мышью';
   }
   function renderFork() {
     const node = lastVote ? NODES[lastVote] : null;
@@ -407,7 +425,7 @@
       '<button class="fbtn" data-a="fork"><span class="ic">↺</span>Вернуться к развилке<small>Итоги голосования, можно запустить любой вариант</small></button>' +
       '<button class="fbtn" data-a="alt"><span class="ic">⇄</span>Другая концовка<small>Показать окончание, которое зал не выбрал</small></button>' +
       '<button class="fbtn" data-a="menu"><span class="ic">▦</span>Выбрать другую ситуацию<small>Вернуться в меню ситуаций</small></button>' +
-      '</div><div class="hint">Кликер: «вперёд» — ' + (nextSituation() ? 'ситуация ' + nextSituation().n : 'дальше по программе') + ' · кнопка затемнения (B) — другая концовка · «назад» — к окончанию</div></div>';
+      '</div><div class="hint">Кликер: «вперёд» — ' + (nextSituation() ? 'ситуация ' + (SITUATIONS.indexOf(nextSituation()) + 1) : 'дальше по программе') + ' · кнопка затемнения (B) — другая концовка · «назад» — к окончанию</div></div>';
     scene.querySelectorAll('.fbtn').forEach((b) => b.addEventListener('click', () => cmd(b.dataset.a)));
   }
   function renderFb() {
@@ -543,6 +561,6 @@
     ctrl.classList.remove('hide'); clearTimeout(hideT); hideT = setTimeout(() => { if (!ctrl.matches(':hover')) ctrl.classList.add('hide'); }, 3500); };
   addEventListener('mousemove', showCtrl); addEventListener('touchstart', showCtrl); showCtrl();
 
-  render(); broadcast(true);
+  initMedia().then(() => { render(); broadcast(true); });
   window.__endo = { view, polls, game, cmd };
 })();

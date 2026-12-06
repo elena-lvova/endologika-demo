@@ -235,5 +235,30 @@ window.SCN = (function () {
   function removeEvent(id) { const st = readStore(); if (st.list.length < 2) return; st.list = st.list.filter((e) => e.id !== id); if (st.active === id) st.active = st.list[0].id; writeStore(st); }
   function resetEvents() { localStorage.removeItem('endo_events'); localStorage.removeItem('endo_session'); localStorage.removeItem('endo_reports'); }
 
-  return { IMG, PATIENT, NODES, SITUATIONS, FEEDBACK, CITIES, DEFAULT_META, CINEMA_SEQ, REGIONAL_SEQ, loadSession, saveSession, listEvents, getEvent, setActive, addEvent, removeEvent, resetEvents, makeEvent };
+  // ---------- свои ролики: файлы хранятся в IndexedDB браузера (в проекте — на сервере) ----------
+  const MEDIA = (function () {
+    let dbp = null;
+    function db() {
+      if (!dbp) dbp = new Promise((res, rej) => { const r = indexedDB.open('endo_media', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      return dbp;
+    }
+    async function op(mode, fn) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('f', mode); const q = fn(t.objectStore('f')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); }
+    return {
+      put: (k, blob) => op('readwrite', (s) => s.put(blob, k)),
+      get: (k) => op('readonly', (s) => s.get(k)),
+      del: (k) => op('readwrite', (s) => s.delete(k))
+    };
+  })();
+  // ролики, которые можно поставить отдельным блоком программы
+  const CLIPS = ['intro', 's1_clues', 's1_dialog', 's1_endA', 's1_endB', 's1_endC', 's2_intro', 's2_end_good', 's2_end_bad'];
+  function clipName(id) {
+    const n = NODES[id]; if (!n) return id;
+    const m = /^s(\d)_/.exec(id);
+    const L = { s2_end_good: 'Финал: договорились', s2_end_bad: 'Финал: не договорились' };
+    return (m ? 'Ситуация ' + m[1] + ' · ' : '') + (L[id] || n.label.replace(/^Ситуация \d\. /, ''));
+  }
+  // ролики внутри ситуации — для замены в меню
+  function sitClips(n) { return Object.keys(NODES).filter((k) => k.startsWith('s' + n + '_') && NODES[k].kind === 'video'); }
+
+  return { MEDIA, CLIPS, clipName, sitClips, IMG, PATIENT, NODES, SITUATIONS, FEEDBACK, CITIES, DEFAULT_META, CINEMA_SEQ, REGIONAL_SEQ, loadSession, saveSession, listEvents, getEvent, setActive, addEvent, removeEvent, resetEvents, makeEvent };
 })();
