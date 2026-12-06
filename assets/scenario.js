@@ -29,7 +29,7 @@ window.SCN = (function () {
 
     // ---------- Ситуация 1: дедуктивный метод ----------
     s1_clues: {
-      kind: 'video', img: 'clues', label: 'Ситуация 1. Улики', next: 's1_q1',
+      kind: 'video', img: 'clues', label: 'Ситуация 1. Улики', next: 's1_q1', video: 'video/s1_deduction.mp4',
       caption: ['Перед приёмом', 'Что лежит на столе?'],
       subs: [
         { who: 'narrator', text: 'Андрей Николаевич принёс дневник самоконтроля и выписку.' },

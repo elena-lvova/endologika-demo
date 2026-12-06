@@ -23,6 +23,13 @@
   const fb = {};
   let timers = [];
   const doneSit = new Set();
+  let thStyle = (qs.get('thoughts') || localStorage.getItem('endo_thoughts') || 'a') === 'b' ? 'b' : 'a';
+  function setTh(v) {
+    thStyle = v; localStorage.setItem('endo_thoughts', v);
+    const b = document.getElementById('bTh'); if (b) b.textContent = 'Мысли: вариант ' + (v === 'b' ? '2' : '1');
+    toast(v === 'b' ? 'Мысли: вариант 2 — внутренний голос' : 'Мысли: вариант 1 — субтитры');
+    const vv = view(); if (vv.kind === 'video') render();
+  }
   function newGame() { return { trust: 2, time: 720, log: [], snap: {} }; }
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
@@ -216,8 +223,29 @@
     $('#ctrlState').textContent = label(v) + (v.kind === 'vote' ? (poll(v.id).open ? ' · идёт голосование' : poll(v.id).closed ? ' · итоги' : '') : '');
   }
 
+  function afterVideo(n) {
+    const tgt = n.next || '';
+    const auto = tgt === '@fork' || tgt === '@s2final' || (NODES[tgt] && NODES[tgt].kind === 'vote');
+    if (auto && pos.node) {
+      goTarget(tgt);
+      const nv = view(); if (nv.kind === 'vote') { poll(nv.id).open = true; render(); broadcast(true); }
+    } else { const e = $('#vend'); if (e) e.classList.add('show'); }
+  }
+  // настоящий ролик (видеофайл) вместо демо-кадра
+  function renderClip(v) {
+    const n = v.node;
+    scene.innerHTML = '<div class="vid clip"><video id="clip" playsinline preload="auto"><source src="' + n.video + '" type="video/mp4"><source src="' + n.video.replace('.mp4', '.webm') + '" type="video/webm"></video>' +
+      '<div class="clip-sound" id="clipSound" hidden>Нажмите, чтобы включить звук</div>' +
+      '<div class="vid-end" id="vend">Далее →</div><div class="vid-bar"><i id="vbar"></i></div></div>';
+    const el = $('#clip'), bar = $('#vbar');
+    const p = el.play();
+    if (p && p.catch) p.catch(() => { el.muted = true; el.play(); const s = $('#clipSound'); s.hidden = false; s.onclick = () => { el.muted = false; s.hidden = true; }; });
+    (function tick() { if (!bar.isConnected) return; if (el.duration) bar.style.width = (el.currentTime / el.duration * 100) + '%'; requestAnimationFrame(tick); })();
+    el.addEventListener('ended', () => { if (el.isConnected) afterVideo(n); });
+  }
   function renderVideo(v) {
     const n = v.node;
+    if (n.video && !say) return renderClip(v);
     const subs = n.subs.slice();
     const mySay = say; say = null;
     if (mySay) {
@@ -232,12 +260,29 @@
       (n.pov ? '<div class="hud-cross"></div>' : '') +
       '<div class="vid-demo">Демо-кадр · в проекте здесь видеоролик</div>' +
       (n.caption && !mySay ? '<div class="vid-caption"><b>' + esc(n.caption[0]) + '</b><span>' + esc(n.caption[1]) + '</span></div>' : '') +
-      '<div class="subs" id="subs"></div><div class="vid-end" id="vend">Далее →</div><div class="vid-bar"><i id="vbar"></i></div></div>';
-    const WHO = { thought: 'Мысли пациента', patient: n.pov ? 'Пациент' : 'Андрей Николаевич', doctor: 'Врач', narrator: '', you: 'Вы говорите' };
+      '<div class="think" id="think"></div><div class="subs" id="subs"></div><div class="vid-end" id="vend">Далее →</div><div class="vid-bar"><i id="vbar"></i></div></div>';
+    const WHO = { thought: 'Мысли пациента', dthought: 'Мысли врача', patient: n.pov ? 'Пациент' : 'Андрей Николаевич', doctor: 'Врач', narrator: '', you: 'Вы говорите' };
     let t = capDelay;
     subs.forEach((s, i) => {
       later(() => {
-        $('#subs').innerHTML = '<div class="sub ' + s.who + '">' + (WHO[s.who] ? '<span class="who">' + WHO[s.who] + '</span>' : '') + (s.who === 'thought' || s.who === 'you' ? '«' + esc(s.text) + '»' : esc(s.text)) + '</div>';
+        const vidEl = scene.querySelector('.vid');
+        const isTh = s.who === 'thought' || s.who === 'dthought';
+        if (thStyle === 'b') {
+          // вариант 2: мысли — отдельный «внутренний голос»: кадр приглушается, текст проявляется по словам рядом с героем
+          vidEl.classList.toggle('thinking', isTh);
+          if (isTh) {
+            $('#subs').innerHTML = '';
+            const words = esc(s.text).split(' ').map((w, j) => '<span style="animation-delay:' + (j * 0.09) + 's">' + w + '</span>').join(' ');
+            $('#think').className = 'think on ' + s.who + (n.pov ? ' pov' : ' at-' + (n.think || (n.img === 'office' ? 'left' : 'right')));
+            $('#think').innerHTML = '<div class="think-k"><i></i><i></i><i></i>' + (s.who === 'dthought' ? 'Думает врач' : (n.pov ? 'Думает пациент' : 'Думает Андрей Николаевич')) + '</div><div class="think-t">' + words + '</div>';
+            return;
+          }
+          $('#think').className = 'think';
+          $('#subs').innerHTML = '<div class="sub b ' + s.who + '">' + (WHO[s.who] ? '<span class="who">' + (s.who === 'you' ? 'Вы говорите вслух' : WHO[s.who] + (s.who === 'patient' || s.who === 'doctor' ? ' говорит' : '')) + '</span>' : '') + esc(s.text) + '</div>';
+          if (s.who === 'you' && mySay && mySay.delta) showDelta(mySay.delta);
+          return;
+        }
+        $('#subs').innerHTML = '<div class="sub ' + s.who + '">' + (WHO[s.who] ? '<span class="who">' + WHO[s.who] + '</span>' : '') + (isTh || s.who === 'you' ? '«' + esc(s.text) + '»' : esc(s.text)) + '</div>';
         if (s.who === 'you' && mySay && mySay.delta) showDelta(mySay.delta);
       }, t);
       t += durs[i];
@@ -474,6 +519,8 @@
   $('#bNext').onclick = next; $('#bPrev').onclick = prev; $('#bSim').onclick = simulate;
   $('#bFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); };
   $('#bReport').href = 'report.html?room=' + room;
+  $('#bTh').textContent = 'Мысли: вариант ' + (thStyle === 'b' ? '2' : '1');
+  $('#bTh').onclick = () => setTh(thStyle === 'b' ? 'a' : 'b');
   $('#bRemote').onclick = () => {
     $('#modalBody').innerHTML = '<div class="tag">Пульт лектора</div><h3 style="margin:.4em 0 0">Откройте на телефоне</h3><div class="qr">' + qrSvg(remoteUrl) + '</div><a href="' + remoteUrl + '" target="_blank" rel="noopener">' + esc(remoteUrl) + '</a>';
     $('#modal').hidden = false;
@@ -486,6 +533,7 @@
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
     else if (['b', 'B', 'и', 'И', '.', 'ю'].includes(e.key)) { e.preventDefault(); if (lastVote) alt(); }
     else if (e.key === 's' || e.key === 'ы') simulate();
+    else if (e.key === 't' || e.key === 'е' || e.key === 'T') setTh(thStyle === 'b' ? 'a' : 'b');
     else if (e.key === 'f' || e.key === 'а') $('#bFull').click();
     else if (e.key === 'Escape') $('#modal').hidden = true;
   });
