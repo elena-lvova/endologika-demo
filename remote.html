@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0a14">
+<title>Пульт лектора — Эндологика</title>
+<link rel="stylesheet" href="assets/common.css">
+<style>
+  body { min-height: 100dvh; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  header .brand { font-size: 16px; }
+  .st { font-size: 12px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .now { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .now h1 { font-family: var(--display); font-weight: 600; font-size: 19px; margin: 4px 0 0; line-height: 1.25; }
+  .now .sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .big { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-bottom: 12px; }
+  .big .btn { padding: 22px 10px; font-size: 18px; border-radius: 14px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .grid .btn { padding: 14px 10px; font-size: 14px; border-radius: 12px; }
+  .bars { display: grid; gap: 8px; margin-top: 12px; }
+  .bar { display: grid; grid-template-columns: 26px 1fr 46px; gap: 8px; align-items: center; font-size: 13px; }
+  .bar .L { font-family: var(--display); font-weight: 600; color: var(--violet-2); }
+  .bar .tr { height: 10px; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden; }
+  .bar .tr i { display: block; height: 100%; background: var(--violet); }
+  .bar .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .optbtn { display: grid; grid-template-columns: 28px 1fr; gap: 8px; text-align: left; width: 100%; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); padding: 12px; border-radius: 12px; font-size: 14px; margin-top: 8px; line-height: 1.35; }
+  .optbtn b { font-family: var(--display); color: var(--lime); }
+  .sec { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; margin: 16px 0 6px; }
+  .note { color: var(--faint); font-size: 12px; text-align: center; margin-top: 16px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span id="brand"></span><span class="st"><span class="dot" id="dot"></span><span id="roomL"></span></span></header>
+  <div class="now" id="now"><span class="tag">Пульт лектора</span><h1>Подключаемся к экрану…</h1></div>
+  <div class="big"><button class="btn" data-a="prev">←</button><button class="btn primary" data-a="next" id="nextBtn">Далее</button></div>
+  <div id="ctx"></div>
+  <div class="sec">Навигация</div>
+  <div class="grid">
+    <button class="btn" data-a="fork">↺ К развилке</button>
+    <button class="btn" data-a="alt">⇄ Другая концовка</button>
+    <button class="btn" data-a="menu">▦ Меню ситуаций</button>
+    <button class="btn lime" data-a="sim">Симулировать зал</button>
+  </div>
+  <div class="note">Пульт управляет экраном зала с кодом <b id="rc"></b>. Обычный кликер для презентаций тоже работает: стрелки «вперёд» и «назад».</div>
+</div>
+<script src="assets/brand.js"></script>
+<script src="assets/rt.js"></script>
+<script>
+(function(){
+  const LET=['А','Б','В','Г','Д'];
+  const $=(s)=>document.querySelector(s);
+  const esc=(t)=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  $('#brand').innerHTML=brandHTML();
+  const room=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
+  $('#roomL').textContent='Зал '+room; $('#rc').textContent=room;
+  let st=null;
+  const net=RT.connect(room,(m)=>{ if(m.t==='state'){ st=m; draw(); } },(on)=>$('#dot').classList.toggle('on',on));
+  const send=(a,arg)=>net.send({t:'cmd',a,arg});
+  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>send(b.dataset.a));
+  setTimeout(()=>net.send({t:'hello'}),600); setInterval(()=>{ if(!st) net.send({t:'hello'}); },6000);
+  function draw(){
+    const p=st.poll;
+    let sub='';
+    let nextL='Далее';
+    if(p){ sub=p.open?'Идёт голосование · '+p.total+' голосов':'Голосование закрыто · '+p.total+' голосов'; nextL=p.open?'Закрыть голосование':'Запустить выбор зала'; }
+    if(st.kind==='feedback') sub='Отзывы: '+st.fbN;
+    $('#now').innerHTML='<span class="tag">Сейчас на экране</span><h1>'+esc(p?p.q:st.label)+'</h1>'+(sub?'<div class="sub">'+esc(sub)+'</div>':'')+
+      (p?'<div class="bars">'+p.opts.map((o,i)=>{const pc=p.total?Math.round(p.counts[i]*100/p.total):0;return '<div class="bar"><span class="L">'+LET[i]+'</span><span class="tr"><i style="width:'+pc+'%"></i></span><span class="v">'+pc+'%</span></div>';}).join('')+'</div>':'');
+    $('#nextBtn').textContent=nextL;
+    let ctx='';
+    if(p && p.closed){ ctx='<div class="sec">Запустить вариант</div>'+p.opts.map((o,i)=>'<button class="optbtn" data-b="'+i+'"><b>'+LET[i]+'</b><span>'+esc(o)+'</span></button>').join(''); }
+    if(st.menu){ ctx='<div class="sec">Ситуации</div>'+st.menu.map(s=>'<button class="optbtn" data-s="'+s.n+'" '+(s.ok?'':'disabled style="opacity:.45"')+'><b>'+s.n+'</b><span>'+esc(s.title)+(s.ok?'':' · в полной версии')+'</span></button>').join(''); }
+    $('#ctx').innerHTML=ctx;
+    $('#ctx').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>send('branch',b.dataset.b));
+    $('#ctx').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>send('sit',b.dataset.s));
+  }
+})();
+</script>
+</body>
+</html>

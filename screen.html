@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Экран зала — Эндологика</title>
+<link rel="stylesheet" href="assets/common.css">
+<link rel="stylesheet" href="assets/screen.css">
+</head>
+<body class="screen">
+<div id="stage" aria-live="polite">
+  <div id="scene"></div>
+  <div id="hud" hidden></div>
+  <div id="toast" hidden></div>
+</div>
+
+<div id="ctrl" class="ctrl">
+  <div class="ctrl-l">
+    <button class="btn" id="bPrev" title="Назад (←)">← Назад</button>
+    <button class="btn primary" id="bNext" title="Далее (→ или пробел)">Далее →</button>
+    <span class="ctrl-state" id="ctrlState"></span>
+  </div>
+  <div class="ctrl-r">
+    <button class="btn lime" id="bSim" title="Добавить голоса 32 врачей (S)">Симулировать зал</button>
+    <button class="btn" id="bRemote">Пульт лектора</button>
+    <a class="btn ghost" href="admin.html" target="_blank" rel="noopener">Конструктор</a>
+    <a class="btn ghost" id="bReport" href="report.html" target="_blank" rel="noopener">Отчёт</a>
+    <button class="btn ghost" id="bFull" title="Во весь экран (F)">⛶</button>
+    <span class="room"><span class="dot" id="netDot"></span> Код зала <b id="roomCode"></b></span>
+  </div>
+</div>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-card">
+    <button class="modal-x btn ghost" id="modalX" aria-label="Закрыть">✕</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="assets/brand.js"></script>
+<script src="assets/rt.js"></script>
+<script src="assets/scenario.js"></script>
+<script src="assets/screen.js"></script>
+</body>
+</html>

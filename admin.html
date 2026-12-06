@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конструктор сеанса — Эндологика</title>
+<link rel="stylesheet" href="assets/common.css">
+<style>
+  .top { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 24px; background: rgba(13,10,20,.92); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); flex-wrap: wrap; }
+  .top .brand { font-size: 17px; }
+  .top .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 360px 1fr; gap: 24px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .panel h2 { font-family: var(--display); font-weight: 600; font-size: 17px; margin: 0 0 4px; }
+  .panel .d { color: var(--muted); font-size: 13.5px; margin: 0 0 16px; line-height: 1.45; }
+  .row { margin-bottom: 12px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+  .seg button { border: 0; background: transparent; color: var(--muted); padding: 10px 8px; border-radius: 9px; font-weight: 600; font-size: 13.5px; line-height: 1.25; }
+  .seg button.on { background: var(--violet); color: #fff; }
+  .lib { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .lib button { text-align: left; background: var(--bg-2); border: 1px dashed rgba(183,156,255,.35); color: var(--text); padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.3; }
+  .lib button:hover { border-style: solid; border-color: var(--violet-2); }
+  .lib button small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .seq { display: grid; gap: 8px; }
+  .it { display: grid; grid-template-columns: 26px 92px 1fr auto; gap: 12px; align-items: center; background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .it.drag { opacity: .4; }
+  .it.over { border-color: var(--violet-2); }
+  .grip { cursor: grab; color: var(--faint); font-size: 18px; text-align: center; user-select: none; }
+  .th { width: 92px; height: 52px; border-radius: 6px; background: #2a2340 center / cover no-repeat; display: grid; place-items: center; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--violet-2); text-align: center; line-height: 1.2; padding: 4px; }
+  .th.slide { background-color: #f1edf8; color: #6b45d9; }
+  .meta b { display: block; font-size: 14.5px; }
+  .meta span { color: var(--muted); font-size: 12.5px; }
+  .meta input, .meta textarea { margin-top: 6px; font-size: 13.5px; padding: .5em .65em; }
+  .it .ops { display: flex; gap: 4px; }
+  .it .ops button { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; width: 32px; height: 32px; font-size: 14px; }
+  .it .ops button:hover { color: var(--text); border-color: rgba(255,255,255,.3); }
+  .num { font-family: var(--display); color: var(--faint); font-size: 12px; text-align: center; }
+  .drop { display: block; cursor: pointer; margin-top: 12px; border: 1.5px dashed rgba(183,156,255,.4); border-radius: 14px; padding: 18px; text-align: center; color: var(--muted); font-size: 14px; }
+  .drop.over { border-color: var(--lime); color: var(--text); }
+  .drop b { color: var(--text); }
+  .saved { font-size: 13px; color: var(--ok); }
+  .opts-ed input { margin-top: 4px; }
+  .hint { color: var(--faint); font-size: 12.5px; margin-top: 10px; line-height: 1.45; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } .it { grid-template-columns: 22px 70px 1fr; } .th { width: 70px; height: 40px; } .it .ops { grid-column: 1 / -1; justify-content: flex-end; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <span id="brand"></span>
+  <div class="acts"><span class="saved" id="saved"></span><button class="btn ghost" id="reset">Сбросить демо</button><a class="btn ghost" href="index.html">О демо</a><button class="btn primary" id="open">Открыть экран зала →</button></div>
+</div>
+<div class="wrap">
+  <div>
+    <div class="panel">
+      <h2>Мероприятие</h2>
+      <p class="d">Данные подставляются в титульный слайд, слайды и отчёт.</p>
+      <div class="seg" id="mode"><button data-m="cinema">Интерактивный кинотеатр</button><button data-m="regional">Региональное мероприятие</button></div>
+      <div class="row"><label class="f" for="topic">Тема</label><input id="topic"></div>
+      <div class="row"><label class="f" for="lecturer">Лектор</label><input id="lecturer"></div>
+      <div class="row"><label class="f" for="regalia">Регалии</label><input id="regalia"></div>
+      <div class="row"><label class="f" for="city">Город</label><input id="city"></div>
+      <div class="row"><label class="f" for="venue">Площадка</label><input id="venue"></div>
+      <div class="row"><label class="f" for="date">Дата</label><input id="date" type="date"></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>Библиотека блоков</h2>
+      <p class="d">Нажмите, чтобы добавить блок в конец программы, затем перетащите его на нужное место.</p>
+      <div class="lib" id="lib"></div>
+      <div class="hint">В полной версии в библиотеке будут все ролики сезона: знакомство с пациентом, пять барьеров и окончания для обоих продуктов.</div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Программа сеанса</h2>
+    <p class="d">Порядок блоков на экране зала. Слайды спикера можно загрузить файлом и поставить между роликами — сборка в iSpring и разработчик не нужны.</p>
+    <div class="seq" id="seq"></div>
+    <label class="drop" id="drop"><input type="file" id="file" accept="image/png,image/jpeg,application/pdf" multiple hidden><b>Загрузить слайды спикера</b><br>PDF, PNG или JPG — перетащите файлы сюда или нажмите. Каждая страница станет отдельным слайдом.</label>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="assets/brand.js"></script>
+<script src="assets/scenario.js"></script>
+<script>
+(function(){
+  const $=(s)=>document.querySelector(s);
+  const esc=(t)=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  $('#brand').innerHTML=brandHTML('Конструктор сеанса');
+  let S=SCN.loadSession();
+  const F=['topic','lecturer','regalia','city','venue','date'];
+  F.forEach(k=>{ const e=$('#'+k); e.value=S.meta[k]||''; e.oninput=()=>{ S.meta[k]=e.value; save(); }; });
+  function drawMode(){ document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===(S.meta.mode||'cinema'))); drawLib(); }
+  document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{
+    if(b.dataset.m===S.meta.mode) return;
+    S.meta.mode=b.dataset.m;
+    S.seq=JSON.parse(JSON.stringify(b.dataset.m==='regional'?SCN.REGIONAL_SEQ:SCN.CINEMA_SEQ));
+    if(b.dataset.m==='regional'){ S.meta.topic='Инсулинотерапия в реальной практике: разбор случаев'; } else { S.meta.topic=SCN.DEFAULT_META.topic; }
+    $('#topic').value=S.meta.topic; save(); drawMode(); drawSeq();
+  });
+  const LIB={
+    cinema:[['video','Ролик','Знакомство с пациентом'],['menu','Меню ситуаций','5 барьеров с развилками'],['slide','Текстовый слайд','Заголовок и текст'],['poll','Голосование','Свой вопрос залу'],['feedback','Отзыв','Форма на телефонах'],['finale','Итоги','Решения зала и других городов'],['title','Титульный слайд','Лектор, город, дата']],
+    regional:[['slide','Текстовый слайд','Заголовок и текст'],['poll','Голосование','Свой вопрос залу'],['feedback','Отзыв','Форма на телефонах'],['finale','Итоги','Результаты голосований'],['title','Титульный слайд','Лектор, город, дата']]
+  };
+  function drawLib(){
+    $('#lib').innerHTML=LIB[S.meta.mode||'cinema'].map(([t,n,d])=>'<button data-t="'+t+'">'+n+'<small>'+d+'</small></button>').join('');
+    $('#lib').querySelectorAll('button').forEach(b=>b.onclick=()=>{ add(b.dataset.t); });
+  }
+  function add(t){
+    const it={type:t};
+    if(t==='video') it.node='intro';
+    if(t==='slide'){ it.title='Новый слайд'; it.text='Текст слайда'; }
+    if(t==='poll'){ it.q='Ваш вопрос залу'; it.opts=['Вариант 1','Вариант 2','Вариант 3']; }
+    S.seq.push(it); save(); drawSeq();
+  }
+  const NAMES={title:'Титульный слайд',video:'Ролик',menu:'Меню ситуаций',slide:'Слайд спикера',poll:'Голосование',feedback:'Отзыв',finale:'Итоги сеанса'};
+  function thumb(it){
+    if(it.type==='slide'&&it.img) return '<div class="th" style="background-image:url('+it.img+')"></div>';
+    if(it.type==='video') return '<div class="th" style="background-image:url('+SCN.IMG[SCN.NODES[it.node].img]+')"></div>';
+    if(it.type==='menu') return '<div class="th" style="background-image:url('+SCN.IMG.office+')"></div>';
+    return '<div class="th'+(it.type==='slide'?' slide':'')+'">'+NAMES[it.type]+'</div>';
+  }
+  function body(it,i){
+    if(it.type==='title') return '<b>Титульный слайд</b><span>'+esc(S.meta.lecturer)+' · '+esc(S.meta.city)+'</span>';
+    if(it.type==='video') return '<b>Ролик: '+esc(SCN.NODES[it.node].label)+'</b><span>Андрей Николаевич, 56 лет · демо-кадр</span>';
+    if(it.type==='menu') return '<b>Меню ситуаций</b><span>Ролики барьеров, голосования и окончания — внутри</span>';
+    if(it.type==='slide' && it.img) return '<b>Слайд спикера</b><span>'+esc(it.name||'Загруженный файл')+'</span>';
+    if(it.type==='slide') return '<b>Текстовый слайд</b><input data-k="title" data-i="'+i+'" value="'+esc(it.title)+'" aria-label="Заголовок"><textarea data-k="text" data-i="'+i+'" rows="2" aria-label="Текст">'+esc(it.text)+'</textarea>';
+    if(it.type==='poll') return '<b>Голосование</b><input data-k="q" data-i="'+i+'" value="'+esc(it.q)+'" aria-label="Вопрос"><div class="opts-ed">'+it.opts.map((o,j)=>'<input data-k="o" data-j="'+j+'" data-i="'+i+'" value="'+esc(o)+'" aria-label="Вариант '+(j+1)+'">').join('')+'</div>';
+    if(it.type==='feedback') return '<b>Отзыв</b><span>Оценка, близость ситуаций к практике, тема следующего сеанса</span>';
+    return '<b>Итоги сеанса</b><span>Решения зала, сравнение с другими городами, финальные титры</span>';
+  }
+  let dragI=null;
+  function drawSeq(){
+    $('#seq').innerHTML=S.seq.map((it,i)=>'<div class="it" draggable="true" data-i="'+i+'"><div><div class="grip" title="Перетащить">⠿</div><div class="num">'+(i+1)+'</div></div>'+thumb(it)+'<div class="meta">'+body(it,i)+'</div><div class="ops"><button data-op="up" title="Выше">↑</button><button data-op="down" title="Ниже">↓</button><button data-op="del" title="Удалить">✕</button></div></div>').join('');
+    $('#seq').querySelectorAll('.it').forEach(el=>{
+      const i=+el.dataset.i;
+      el.addEventListener('dragstart',e=>{ if(e.target.closest('input,textarea')){e.preventDefault();return;} dragI=i; el.classList.add('drag'); e.dataTransfer.effectAllowed='move'; });
+      el.addEventListener('dragend',()=>{ el.classList.remove('drag'); });
+      el.addEventListener('dragover',e=>{ if(dragI===null) return; e.preventDefault(); el.classList.add('over'); });
+      el.addEventListener('dragleave',()=>el.classList.remove('over'));
+      el.addEventListener('drop',e=>{ e.preventDefault(); el.classList.remove('over'); if(dragI===null||dragI===i) return; const [x]=S.seq.splice(dragI,1); S.seq.splice(i,0,x); dragI=null; save(); drawSeq(); });
+      el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{
+        const op=b.dataset.op;
+        if(op==='del') S.seq.splice(i,1);
+        if(op==='up'&&i>0) [S.seq[i-1],S.seq[i]]=[S.seq[i],S.seq[i-1]];
+        if(op==='down'&&i<S.seq.length-1) [S.seq[i+1],S.seq[i]]=[S.seq[i],S.seq[i+1]];
+        save(); drawSeq();
+      });
+      el.querySelectorAll('[data-k]').forEach(inp=>inp.oninput=()=>{
+        const it=S.seq[+inp.dataset.i]; const k=inp.dataset.k;
+        if(k==='o') it.opts[+inp.dataset.j]=inp.value; else it[k]=inp.value; save();
+      });
+    });
+  }
+  let saveT;
+  function save(){
+    try{ SCN.saveSession(S); $('#saved').textContent='Сохранено'; }
+    catch(e){ $('#saved').textContent='Не хватает места в браузере — удалите часть слайдов'; $('#saved').style.color='var(--coral)'; }
+    clearTimeout(saveT); saveT=setTimeout(()=>{$('#saved').textContent='';},1600);
+  }
+  // загрузка слайдов
+  function insertAt(){ const m=S.seq.findIndex(x=>x.type==='menu'); return m>=0?m:S.seq.length; }
+  function shrink(src){ return new Promise(res=>{ const im=new Image(); im.onload=()=>{ const w=Math.min(1600,im.width); const h=Math.round(im.height*w/im.width); const c=document.createElement('canvas'); c.width=w;c.height=h; c.getContext('2d').drawImage(im,0,0,w,h); res(c.toDataURL('image/jpeg',.8)); }; im.src=src; }); }
+  async function handle(files){
+    let at=insertAt(); const added=[];
+    for(const f of files){
+      if(f.type==='application/pdf' && window.pdfjsLib){
+        pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+        for(let p=1;p<=Math.min(pdf.numPages,30);p++){
+          const page=await pdf.getPage(p); const vp=page.getViewport({scale:1}); const sc=1600/vp.width; const v2=page.getViewport({scale:sc});
+          const c=document.createElement('canvas'); c.width=v2.width; c.height=v2.height;
+          await page.render({canvasContext:c.getContext('2d'),viewport:v2}).promise;
+          added.push({type:'slide',img:c.toDataURL('image/jpeg',.8),name:f.name+' · стр. '+p});
+        }
+      } else if(f.type.startsWith('image/')){
+        const url=await new Promise(r=>{const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(f);});
+        added.push({type:'slide',img:await shrink(url),name:f.name});
+      }
+    }
+    S.seq.splice(at,0,...added); save(); drawSeq();
+  }
+  const drop=$('#drop');
+  $('#file').onchange=(e)=>handle([...e.target.files]);
+  ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{ if(dragI!==null) return; e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,()=>drop.classList.remove('over')));
+  drop.addEventListener('drop',e=>{ if(dragI!==null) return; e.preventDefault(); handle([...e.dataTransfer.files]); });
+  $('#open').onclick=()=>{ save(); sessionStorage.removeItem('endo_room'); window.open('screen.html','_blank'); };
+  $('#reset').onclick=()=>{ localStorage.removeItem('endo_session'); S=SCN.loadSession(); F.forEach(k=>$('#'+k).value=S.meta[k]||''); drawMode(); drawSeq(); };
+  drawMode(); drawSeq();
+})();
+</script>
+</body>
+</html>

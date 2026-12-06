@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0a14">
+<title>Голосование — Эндологика</title>
+<link rel="stylesheet" href="assets/common.css">
+<style>
+  body { min-height: 100vh; min-height: 100dvh; background: radial-gradient(120% 60% at 100% 0%, #241a3c 0%, #0d0a14 55%); }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 18px 18px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; min-height: 100dvh; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 4px 0 18px; }
+  header .brand { font-size: 17px; }
+  .st { font-size: 12px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  main { flex: 1; display: flex; flex-direction: column; }
+  h1 { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.2; margin: 6px 0 18px; text-wrap: balance; }
+  .opt { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; width: 100%; text-align: left; background: var(--surface); border: 1.5px solid var(--line); color: var(--text); border-radius: 14px; padding: 14px; font-size: 16px; line-height: 1.35; margin-bottom: 10px; position: relative; overflow: hidden; }
+  .opt .L { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 600; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); }
+  .opt.sel { border-color: var(--lime); background: #232a1a; }
+  .opt.sel .L { background: var(--lime); color: #1a1625; border-color: var(--lime); }
+  .opt .fill { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(139,92,246,.25); }
+  .opt > *:not(.fill) { position: relative; }
+  .opt .pc { font-family: var(--display); font-weight: 600; font-size: 15px; justify-self: end; grid-column: 2; margin-top: -4px; color: var(--violet-2); }
+  .opt.win { border-color: var(--lime); }
+  .note { color: var(--muted); font-size: 14px; margin-top: 8px; line-height: 1.45; }
+  .ok { display: flex; align-items: center; gap: 10px; background: rgba(127,214,164,.1); border: 1px solid rgba(127,214,164,.3); color: #c9f0d8; padding: 12px 14px; border-radius: 12px; font-size: 15px; margin-top: 6px; }
+  .wait { margin: auto 0; text-align: center; padding: 40px 0; }
+  .wait .ring { width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 50%; border: 3px solid rgba(183,156,255,.2); border-top-color: var(--violet-2); animation: sp 1.4s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .wait h2 { font-family: var(--display); font-weight: 600; font-size: 20px; margin: 0 0 8px; }
+  .code-in { display: flex; gap: 10px; margin-top: 16px; }
+  .code-in input { text-transform: uppercase; letter-spacing: .2em; font-family: var(--display); font-size: 20px; text-align: center; }
+  .stars { display: flex; gap: 8px; margin: 4px 0 18px; }
+  .stars button { flex: 1; aspect-ratio: 1; max-width: 60px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--faint); font-size: 26px; }
+  .stars button.on { color: var(--lime); border-color: rgba(198,224,90,.5); }
+  .q { font-size: 15px; font-weight: 600; margin: 4px 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .chips button { border: 1.5px solid var(--line); background: var(--surface); color: var(--text); border-radius: 99px; padding: 9px 14px; font-size: 14px; }
+  .chips button.on { border-color: var(--lime); background: #232a1a; }
+  .pov-tag { display: inline-block; background: var(--lime); color: #1a1625; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 4px 8px; border-radius: 99px; }
+  footer { font-size: 12px; color: var(--faint); text-align: center; margin-top: 18px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span id="brand"></span><span class="st"><span class="dot" id="dot"></span><span id="roomL"></span></span></header>
+  <main id="main"></main>
+  <footer>Голосование анонимное. Без регистрации и установки приложений.</footer>
+</div>
+<script src="assets/brand.js"></script>
+<script src="assets/rt.js"></script>
+<script src="assets/scenario.js"></script>
+<script>
+(function(){
+  const LET=['А','Б','В','Г','Д'];
+  const $=(s)=>document.querySelector(s);
+  const esc=(t)=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  $('#brand').innerHTML=brandHTML();
+  const qs=new URLSearchParams(location.search);
+  const room=(qs.get('room')||'').toUpperCase();
+  const main=$('#main');
+  if(!room){
+    main.innerHTML='<div class="wait"><h2>Введите код зала</h2><div class="note">Код показан на экране рядом с QR-кодом</div><form class="code-in" id="f"><input id="c" maxlength="6" autocomplete="off" aria-label="Код зала"><button class="btn primary">Войти</button></form></div>';
+    $('#f').onsubmit=(e)=>{e.preventDefault();const c=$('#c').value.trim();if(c)location.search='?room='+encodeURIComponent(c.toUpperCase());};
+    return;
+  }
+  $('#roomL').textContent='Зал '+room;
+  const me=RT.voterId();
+  let st=null; const my={}; let fbSent=false; const fbData={rating:0,q2:0,q3:''};
+  const net=RT.connect(room,(m)=>{ if(m.t==='state'){ st=m; draw(); } },(on)=>$('#dot').classList.toggle('on',on));
+  function hello(){ net.send({t:'hello',voter:me}); }
+  setTimeout(hello,600); setInterval(()=>{ if(!st) hello(); },6000);
+  function draw(){
+    if(!st){ main.innerHTML='<div class="wait"><div class="ring"></div><h2>Подключаемся к залу</h2><div class="note">Если экран уже открыт, вопрос появится через несколько секунд</div></div>'; return; }
+    const p=st.poll;
+    if(p && (p.open||p.closed)){
+      const sel=my[p.key];
+      const tot=p.total||0;
+      let h=(p.pov?'<span class="pov-tag">Ваш ход</span>':'<span class="tag">Голосование</span>')+'<h1>'+esc(p.q)+'</h1>';
+      if(p.open){
+        h+=p.opts.map((o,i)=>'<button class="opt'+(sel===i?' sel':'')+'" data-i="'+i+'"><span class="L">'+LET[i]+'</span><span>'+esc(o)+'</span></button>').join('');
+        h+= sel!=null ? '<div class="ok">✓ Голос учтён. Можно изменить, пока голосование открыто</div>' : '<div class="note">Выберите один вариант</div>';
+      } else {
+        let win=0; p.counts.forEach((c,i)=>{ if(c>p.counts[win]) win=i; });
+        h+=p.opts.map((o,i)=>{const pc=tot?Math.round(p.counts[i]*100/tot):0;return '<div class="opt'+(sel===i?' sel':'')+(i===win&&tot?' win':'')+'"><span class="fill" style="width:'+pc+'%"></span><span class="L">'+LET[i]+'</span><span>'+esc(o)+'</span><span class="pc">'+pc+'%</span></div>';}).join('');
+        h+='<div class="note">'+(sel!=null?'Ваш ответ: <b>'+LET[sel]+'</b>. ':'')+'Голосование закрыто, смотрите на экран</div>';
+      }
+      main.innerHTML=h;
+      main.querySelectorAll('button.opt').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; my[p.key]=i; net.send({t:'vote',key:p.key,opt:i,voter:me}); draw(); });
+      return;
+    }
+    if(st.fb){
+      if(fbSent){ main.innerHTML='<div class="wait"><h2>Спасибо за отзыв</h2><div class="note">Итоги — на экране зала</div></div>'; return; }
+      const F=SCN.FEEDBACK;
+      main.innerHTML='<span class="tag">Отзыв</span><h1>Как вам сеанс?</h1>'+
+        '<div class="q">Общая оценка</div><div class="stars" id="s1">'+[1,2,3,4,5].map(i=>'<button data-v="'+i+'" aria-label="'+i+'" class="'+(fbData.rating>=i?'on':'')+'">★</button>').join('')+'</div>'+
+        '<div class="q">'+esc(F.q2)+'</div><div class="stars" id="s2">'+[1,2,3,4,5].map(i=>'<button data-v="'+i+'" aria-label="'+i+'" class="'+(fbData.q2>=i?'on':'')+'">★</button>').join('')+'</div>'+
+        '<div class="q">'+esc(F.q3)+'</div><div class="chips" id="ch">'+F.q3opts.map(o=>'<button class="'+(fbData.q3===o?'on':'')+'">'+esc(o)+'</button>').join('')+'</div>'+
+        '<textarea id="tx" rows="2" placeholder="Комментарий (необязательно)"></textarea>'+
+        '<button class="btn primary" id="send" style="width:100%;margin-top:14px;padding:14px" '+(fbData.rating?'':'disabled')+'>Отправить</button>';
+      $('#s1').querySelectorAll('button').forEach(b=>b.onclick=()=>{fbData.rating=+b.dataset.v;keep();draw();});
+      $('#s2').querySelectorAll('button').forEach(b=>b.onclick=()=>{fbData.q2=+b.dataset.v;keep();draw();});
+      $('#ch').querySelectorAll('button').forEach(b=>b.onclick=()=>{fbData.q3=b.textContent;keep();draw();});
+      const tx=$('#tx'); tx.value=fbData.text||''; tx.oninput=()=>fbData.text=tx.value;
+      $('#send').onclick=()=>{ net.send({t:'fb',voter:me,data:{...fbData}}); fbSent=true; draw(); };
+      return;
+    }
+    function keep(){ const t=$('#tx'); if(t) fbData.text=t.value; }
+    main.innerHTML='<div class="wait"><div class="ring"></div><h2>Смотрите на экран</h2><div class="note">'+esc(st.label||'')+'<br>Вопрос появится здесь автоматически</div></div>';
+  }
+  function keep(){ const t=document.getElementById('tx'); if(t) fbData.text=t.value; }
+  draw();
+})();
+</script>
+</body>
+</html>

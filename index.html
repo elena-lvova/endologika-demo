@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Эндологика — демо веб-плеера интерактивного кинотеатра</title>
+<link rel="stylesheet" href="assets/common.css">
+<style>
+  body { background: radial-gradient(90% 60% at 100% 0%, #26193f 0%, #0d0a14 55%); min-height: 100vh; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 24px 64px; }
+  header .brand { font-size: 20px; }
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; margin: 48px 0 40px; }
+  h1 { font-family: var(--display); font-weight: 600; font-size: clamp(30px, 4vw, 48px); line-height: 1.08; margin: 10px 0 16px; letter-spacing: -.01em; text-wrap: balance; }
+  .lead { font-size: 17px; line-height: 1.55; color: #d9d1ea; max-width: 540px; }
+  .cta { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  .cta .btn { padding: 14px 20px; font-size: 16px; }
+  .shot { position: relative; border-radius: 16px; overflow: hidden; aspect-ratio: 16/9; border: 1px solid var(--line); box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); }
+  .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .shot .ui { position: absolute; left: 12px; bottom: 12px; right: 12px; display: flex; gap: 8px; }
+  .shot .ui span { background: rgba(13,10,20,.82); border: 1px solid rgba(183,156,255,.4); padding: 7px 10px; border-radius: 9px; font-size: 12.5px; backdrop-filter: blur(6px); }
+  .shot .ui span b { color: var(--lime); margin-right: 4px; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; text-decoration: none; display: flex; flex-direction: column; gap: 8px; transition: border-color .15s, transform .15s; }
+  .card:hover { border-color: var(--violet-2); transform: translateY(-2px); }
+  .card .n { font-family: var(--display); color: var(--violet-2); font-size: 13px; }
+  .card h3 { margin: 0; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+  h2 { font-family: var(--display); font-weight: 600; font-size: 22px; margin: 56px 0 16px; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: s; }
+  .step { border-top: 2px solid var(--violet); padding-top: 14px; }
+  .step b { display: block; font-size: 15.5px; margin-bottom: 6px; }
+  .step p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; font-size: 14px; color: var(--muted); max-width: 640px; }
+  kbd { font-family: var(--body); background: var(--surface-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 7px; color: var(--text); font-size: 13px; }
+  .foot { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; line-height: 1.6; }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; margin-top: 28px; } .cards { grid-template-columns: 1fr 1fr; } .steps { grid-template-columns: 1fr; } }
+  @media (max-width: 520px) { .cards { grid-template-columns: 1fr; } .keys { grid-template-columns: 1fr; } .shot .ui span:nth-child(3) { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header id="brand"></header>
+  <section class="hero">
+    <div>
+      <span class="tag">Демоверсия веб-плеера</span>
+      <h1>Интерактивный кинотеатр «История вашего пациента»</h1>
+      <p class="lead">Ролики, слайды лектора и голосование зала идут на одном экране. Врачи голосуют с телефонов по QR-коду, плеер сам запускает окончание, которое выбрал зал. Есть игровой режим: зритель видит приём глазами врача.</p>
+      <div class="cta"><a class="btn primary" href="screen.html">Открыть экран зала →</a><a class="btn" href="admin.html">Конструктор сеанса</a></div>
+    </div>
+    <div class="shot"><img src="img/pov.jpg" alt="Кадр от первого лица: руки врача со шприц-ручкой, напротив пациент"><div class="ui"><span><b>09:12</b>время приёма</span><span><b>■■■□□</b>доверие пациента</span><span>Вы — врач</span></div></div>
+  </section>
+
+  <div class="cards">
+    <a class="card" href="screen.html"><span class="n">01</span><h3>Экран зала</h3><p>Выводится на проектор. Ролики, развилки, голосование, итоги и игровой режим.</p></a>
+    <a class="card" href="vote.html"><span class="n">02</span><h3>Телефон врача</h3><p>Открывается по QR-коду с экрана. Без приложения и регистрации.</p></a>
+    <a class="card" href="admin.html"><span class="n">03</span><h3>Конструктор сеанса</h3><p>Менеджер вносит данные мероприятия, загружает слайды спикера и расставляет блоки.</p></a>
+    <a class="card" href="report.html"><span class="n">04</span><h3>Отчёт</h3><p>Результаты голосований и отзывов по мероприятию, выгрузка в CSV.</p></a>
+  </div>
+
+  <h2>Как посмотреть демо</h2>
+  <div class="steps">
+    <div class="step"><b>1. Откройте экран зала</b><p>На ноутбуке или большом мониторе. Внизу экрана — панель управления, она скрывается сама.</p></div>
+    <div class="step"><b>2. Отсканируйте QR-код телефоном</b><p>Когда на экране появится вопрос, голосуйте с телефона: результат обновится на экране за пару секунд.</p></div>
+    <div class="step"><b>3. Подключите пульт</b><p>Кнопка «Пульт лектора» покажет QR-код для второго телефона. Если смотрите в одиночку, нажмите «Симулировать зал» — проголосуют 32 условных врача.</p></div>
+  </div>
+
+  <h2>Управление на экране зала</h2>
+  <div class="keys">
+    <span><kbd>→</kbd> или <kbd>Пробел</kbd> — далее, закрыть голосование</span>
+    <span><kbd>←</kbd> — назад</span>
+    <span><kbd>S</kbd> — симулировать голоса зала</span>
+    <span><kbd>F</kbd> — во весь экран</span>
+  </div>
+
+  <div class="foot">Демонстрационная версия. Кадры созданы для демо, в проекте на их месте — видеоролики. Пациент, диалоги и значения показателей условные: в проекте сценарий и клиническое содержание готовят эксперты. Данные других городов в итогах и отчёте — тоже условные.</div>
+</div>
+<script src="assets/brand.js"></script>
+<script>document.getElementById('brand').innerHTML = brandHTML('Дозированно о главном');</script>
+</body>
+</html>
