@@ -55,7 +55,7 @@
   // ---------- связь ----------
   const net = RT.connect(room, onMsg, (on) => $('#netDot').classList.toggle('on', on));
   $('#roomCode').textContent = room;
-  $('#evName').textContent = S.meta.city + ' · ' + (S.meta.mode === 'regional' ? 'региональное' : 'кинотеатр');
+  $('#evName').textContent = S.meta.city;
   document.title = 'Экран зала ' + room + ' — ' + S.meta.city;
 
   function view() {
@@ -365,7 +365,7 @@
     return da + ' ' + m[mo - 1] + ' ' + y + ' года';
   }
   function renderTitle() {
-    const M = S.meta; const cinema = M.mode !== 'regional';
+    const M = S.meta; const cinema = true;
     scene.innerHTML = '<div class="title' + (cinema ? '' : ' reg') + '">' +
       '<div class="frames"><i></i><i></i><i></i>' + (cinema ? '<div class="ph" style="background-image:url(' + IMG.intro + ')"></div>' : '') + '</div>' +
       brandHTML(cinema ? 'Дозированно о главном' : 'Дозированно о главном') +

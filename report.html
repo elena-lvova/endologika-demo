@@ -61,13 +61,13 @@
   let flt='all';
   function overview(){
     const evs=SCN.listEvents();
-    const rows=evs.filter(e=>flt==='all'||(e.meta.mode||'cinema')===flt).map(e=>{
+    const rows=evs.map(e=>{
       const r=all[e.room]; const fb=r?(r.fb||[]):[];
       const avg=fb.length?(fb.reduce((a,b)=>a+(+b.rating||0),0)/fb.length).toFixed(1).replace('.',','):'—';
-      return '<tr'+(r?' class="go" data-room="'+e.room+'"':'')+'><td>'+esc(e.meta.city)+'</td><td>'+fmtDate(e.meta.date)+'</td><td>'+(e.meta.mode==='regional'?'Региональное':'Кинотеатр')+'</td><td>'+e.room+'</td><td class="n">'+(r?r.voters:'—')+'</td><td class="n">'+(r?fb.length:'—')+'</td><td class="n">'+avg+'</td><td>'+(r?'Проведено':'Ещё не проводилось')+'</td></tr>';
+      return '<tr'+(r?' class="go" data-room="'+e.room+'"':'')+'><td>'+esc(e.meta.city)+'</td><td>'+fmtDate(e.meta.date)+'</td><td>'+esc(e.meta.lecturer||'')+'</td><td>'+e.room+'</td><td class="n">'+(r?r.voters:'—')+'</td><td class="n">'+(r?fb.length:'—')+'</td><td class="n">'+avg+'</td><td>'+(r?'Проведено':'Ещё не проводилось')+'</td></tr>';
     }).join('');
-    return '<h2>Все мероприятия</h2><div class="seg-f"><button data-f="all"'+(flt==='all'?' class="on"':'')+'>Все</button><button data-f="cinema"'+(flt==='cinema'?' class="on"':'')+'>Кинотеатр</button><button data-f="regional"'+(flt==='regional'?' class="on"':'')+'>Региональные</button></div>'+
-      '<div class="card"><table><thead><tr><th>Город</th><th>Дата</th><th>Формат</th><th>Код зала</th><th class="n">Участников</th><th class="n">Отзывов</th><th class="n">Оценка</th><th>Статус</th></tr></thead><tbody>'+(rows||'<tr><td colspan="8">Нет мероприятий этого формата</td></tr>')+'</tbody></table><div class="note">Нажмите на проведённое мероприятие, чтобы открыть его отчёт. В демо данные хранятся в этом браузере, в проекте — на сервере, по всем залам сезона сразу.</div></div>';
+    return '<h2>Все мероприятия</h2>'+
+      '<div class="card"><table><thead><tr><th>Город</th><th>Дата</th><th>Лектор</th><th>Код зала</th><th class="n">Участников</th><th class="n">Отзывов</th><th class="n">Оценка</th><th>Статус</th></tr></thead><tbody>'+(rows||'<tr><td colspan="8">Мероприятий пока нет</td></tr>')+'</tbody></table><div class="note">Нажмите на проведённое мероприятие, чтобы открыть его отчёт. В демо данные хранятся в этом браузере, в проекте — на сервере, по всем залам сезона сразу.</div></div>';
   }
   function bindOverview(){
     document.querySelectorAll('.seg-f button').forEach(b=>b.onclick=()=>{ flt=b.dataset.f; draw(); });
@@ -79,7 +79,7 @@
     if(!r){ $('#w').innerHTML='<div class="empty"><h1>Пока нет данных</h1><p>Проведите демо-сеанс на <a href="screen.html">экране зала</a>: отчёт появится здесь автоматически.</p></div>'+overview(); bindOverview(); return; }
     const P=Object.entries(r.polls).filter(([k,p])=>p.total>0);
     const fb=r.fb||[]; const avg=fb.length?(fb.reduce((a,b)=>a+(+b.rating||0),0)/fb.length).toFixed(1).replace('.',','):'—';
-    let h='<span class="tag">'+(r.meta.mode==='regional'?'Региональное мероприятие':'Интерактивный кинотеатр')+'</span><h1>'+esc(r.meta.topic)+'</h1><div class="sub">'+esc(r.meta.city)+' · '+esc(r.meta.venue)+' · '+fmtD(r.meta.date)+' · '+esc(r.meta.lecturer)+'</div>'+
+    let h='<span class="tag">'+'Интерактивный кинотеатр'+'</span><h1>'+esc(r.meta.topic)+'</h1><div class="sub">'+esc(r.meta.city)+' · '+esc(r.meta.venue)+' · '+fmtD(r.meta.date)+' · '+esc(r.meta.lecturer)+'</div>'+
       '<div class="kpis"><div class="kpi"><b>'+r.voters+'</b><span>участников голосования</span></div><div class="kpi"><b>'+P.length+'</b><span>вопросов с ответами</span></div><div class="kpi"><b>'+fb.length+'</b><span>отзывов</span></div><div class="kpi"><b>'+avg+'</b><span>средняя оценка</span></div></div>';
     h+='<h2>Голосования</h2>';
     h+=P.length?P.map(([k,p])=>{ let w=0; p.counts.forEach((c,i)=>{ if(c>p.counts[w]) w=i; }); return '<div class="card"><span class="tag">'+esc(p.label)+'</span><h3>'+esc(p.q)+'</h3>'+p.opts.map((o,i)=>{const pc=p.total?Math.round(p.counts[i]*100/p.total):0;return '<div class="bar'+(i===w?' win':'')+'"><span><b>'+LET[i]+'.</b> '+esc(o)+'</span><span class="tr"><i style="width:'+pc+'%"></i></span><span class="v">'+pc+'% · '+p.counts[i]+'</span></div>';}).join('')+'</div>'; }).join(''):'<div class="card sub">Голосований с ответами пока нет</div>';

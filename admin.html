@@ -64,12 +64,11 @@
       <h2>Мероприятия</h2>
       <p class="d">У каждого мероприятия своя программа, свои слайды спикера и постоянный код зала. Несколько мероприятий могут идти одновременно: голоса не смешиваются.</p>
       <div class="evs" id="evs"></div>
-      <div class="ev-acts"><button class="btn" id="addC">+ Кинотеатр</button><button class="btn" id="addR">+ Региональное</button><button class="btn ghost" id="delE">Удалить выбранное</button></div>
+      <div class="ev-acts"><button class="btn" id="addC">+ Мероприятие</button><button class="btn ghost" id="delE">Удалить выбранное</button></div>
     </div>
     <div class="panel" style="margin-top:16px">
       <h2>Настройки мероприятия</h2>
-      <p class="d">Данные подставляются в титульный слайд, слайды и отчёт.</p>
-      <div class="seg" id="mode"><button data-m="cinema">Интерактивный кинотеатр</button><button data-m="regional">Региональное мероприятие</button></div>
+      <p class="d">Данные подставляются в титульный слайд, слайды и отчёт. Ролики и разбор пациента одинаковые для всех мероприятий; слайды и вопросы лектора добавляются в программу.</p>
       <div class="row"><label class="f" for="topic">Тема</label><input id="topic"></div>
       <div class="row"><label class="f" for="lecturer">Лектор</label><input id="lecturer"></div>
       <div class="row"><label class="f" for="regalia">Регалии</label><input id="regalia"></div>
@@ -106,29 +105,20 @@
   function fillFields(){ F.forEach(k=>{ $('#'+k).value=S.meta[k]||''; }); }
   const fmtDate=(d)=>{ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||''); return m?m[3]+'.'+m[2]+'.'+m[1]:(d||''); };
   function drawEvents(){
-    $('#evs').innerHTML=SCN.listEvents().map(e=>'<button class="ev'+(e.id===S.id?' on':'')+'" data-id="'+e.id+'"><div><b>'+esc(e.meta.city||'Без города')+' · '+fmtDate(e.meta.date)+'</b><span>'+(e.meta.mode==='regional'?'Региональное мероприятие':'Интерактивный кинотеатр')+' · '+esc(e.meta.lecturer||'')+'</span></div><span class="code" title="Код зала">'+e.room+'</span></button>').join('');
+    $('#evs').innerHTML=SCN.listEvents().map(e=>'<button class="ev'+(e.id===S.id?' on':'')+'" data-id="'+e.id+'"><div><b>'+esc(e.meta.city||'Без города')+' · '+fmtDate(e.meta.date)+'</b><span>'+esc(e.meta.lecturer||'')+'</span></div><span class="code" title="Код зала">'+e.room+'</span></button>').join('');
     $('#evs').querySelectorAll('.ev').forEach(b=>b.onclick=()=>switchTo(b.dataset.id));
     $('#delE').disabled=SCN.listEvents().length<2;
     history.replaceState(null,'','?event='+S.id);
   }
   function switchTo(id){ S=SCN.getEvent(id); SCN.setActive(S.id); fillFields(); drawEvents(); drawMode(); drawSeq(); }
   $('#addC').onclick=()=>switchTo(SCN.addEvent('cinema').id);
-  $('#addR').onclick=()=>switchTo(SCN.addEvent('regional').id);
   $('#delE').onclick=()=>{ if(SCN.listEvents().length<2) return; SCN.removeEvent(S.id); switchTo(SCN.listEvents()[0].id); };
-  function drawMode(){ document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===(S.meta.mode||'cinema'))); drawLib(); }
-  document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{
-    if(b.dataset.m===S.meta.mode) return;
-    S.meta.mode=b.dataset.m;
-    S.seq=JSON.parse(JSON.stringify(b.dataset.m==='regional'?SCN.REGIONAL_SEQ:SCN.CINEMA_SEQ));
-    if(b.dataset.m==='regional'){ S.meta.topic='Инсулинотерапия в реальной практике: разбор случаев'; } else { S.meta.topic=SCN.DEFAULT_META.topic; }
-    $('#topic').value=S.meta.topic; save(); drawEvents(); drawMode(); drawSeq();
-  });
+  function drawMode(){ drawLib(); }
   const LIB={
-    cinema:[['video','Ролик','Знакомство с пациентом'],['menu','Меню ситуаций','5 барьеров с развилками'],['slide','Текстовый слайд','Заголовок и текст'],['poll','Голосование','Свой вопрос залу'],['feedback','Отзыв','Форма на телефонах'],['finale','Итоги','Решения зала и других городов'],['title','Титульный слайд','Лектор, город, дата']],
-    regional:[['slide','Текстовый слайд','Заголовок и текст'],['poll','Голосование','Свой вопрос залу'],['feedback','Отзыв','Форма на телефонах'],['finale','Итоги','Результаты голосований'],['title','Титульный слайд','Лектор, город, дата']]
+    cinema:[['video','Ролик','Знакомство с пациентом'],['menu','Меню ситуаций','5 барьеров с развилками'],['slide','Слайд лектора','Заголовок и текст'],['poll','Вопрос лектора','Своё голосование залу'],['feedback','Отзыв','Форма на телефонах'],['finale','Итоги','Решения зала и других городов'],['title','Титульный слайд','Лектор, город, дата']],
   };
   function drawLib(){
-    $('#lib').innerHTML=LIB[S.meta.mode||'cinema'].map(([t,n,d])=>'<button data-t="'+t+'">'+n+'<small>'+d+'</small></button>').join('');
+    $('#lib').innerHTML=LIB.cinema.map(([t,n,d])=>'<button data-t="'+t+'">'+n+'<small>'+d+'</small></button>').join('');
     $('#lib').querySelectorAll('button').forEach(b=>b.onclick=()=>{ add(b.dataset.t); });
   }
   function add(t){

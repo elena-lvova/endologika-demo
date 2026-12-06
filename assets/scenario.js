@@ -184,6 +184,7 @@ window.SCN = (function () {
     { type: 'video', node: 'intro' },
     { type: 'slide', title: 'Почему пациент говорит «я подумаю»', text: 'Здесь идут слайды лектора. Менеджер загружает их в разделе «Мероприятия и программа» и ставит между роликами — без сборки в iSpring.' },
     { type: 'menu' },
+    { type: 'poll', q: 'Что чаще всего мешает старту инсулина у ваших пациентов?', opts: ['Страх инъекций', 'Страх гипогликемии', 'Набор веса', 'Отношение близких'] },
     { type: 'feedback' },
     { type: 'finale' }
   ];
@@ -203,9 +204,8 @@ window.SCN = (function () {
   const genCode = (n) => Array.from({ length: n }, () => ALPH[Math.floor(Math.random() * ALPH.length)]).join('');
   const clone = (x) => JSON.parse(JSON.stringify(x));
   function makeEvent(mode, meta) {
-    const m = { ...DEFAULT_META, ...(meta || {}), mode: mode || 'cinema' };
-    if (m.mode === 'regional' && !(meta && meta.topic)) m.topic = 'Инсулинотерапия в реальной практике: разбор случаев';
-    return { id: 'e' + genCode(6).toLowerCase(), room: genCode(4), meta: m, seq: clone(m.mode === 'regional' ? REGIONAL_SEQ : CINEMA_SEQ) };
+    const m = { ...DEFAULT_META, ...(meta || {}), mode: 'cinema' };
+    return { id: 'e' + genCode(6).toLowerCase(), room: genCode(4), meta: m, seq: clone(CINEMA_SEQ) };
   }
   function seedEvents() {
     let first = null;
@@ -213,12 +213,12 @@ window.SCN = (function () {
     const list = [
       first || makeEvent('cinema'),
       makeEvent('cinema', { city: 'Казань', venue: 'Конференц-зал гостиницы', lecturer: 'Олег Викторович Соколов', regalia: 'к. м. н., доцент кафедры эндокринологии' }),
-      makeEvent('regional', { city: 'Самара', venue: 'Конференц-зал', date: '2027-03-21', lecturer: 'Марина Андреевна Лебедева', regalia: 'к. м. н., главный внештатный эндокринолог' })
+      makeEvent('cinema', { city: 'Самара', venue: 'Конференц-зал', date: '2027-03-21', lecturer: 'Марина Андреевна Лебедева', regalia: 'к. м. н., главный внештатный эндокринолог' })
     ];
     return { list, active: list[0].id };
   }
   function readStore() {
-    try { const st = JSON.parse(localStorage.getItem('endo_events') || 'null'); if (st && st.list && st.list.length) return st; } catch (e) {}
+    try { const st = JSON.parse(localStorage.getItem('endo_events') || 'null'); if (st && st.list && st.list.length) { let ch = false; st.list.forEach((e) => { if (e.meta && e.meta.mode === 'regional') { e.meta.mode = 'cinema'; e.meta.topic = DEFAULT_META.topic; e.seq = clone(CINEMA_SEQ); ch = true; } }); if (ch) writeStore(st); return st; } } catch (e) {}
     const st = seedEvents(); writeStore(st); return st;
   }
   function writeStore(st) { localStorage.setItem('endo_events', JSON.stringify(st)); }
