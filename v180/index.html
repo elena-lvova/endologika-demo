@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Доктор, Ваш ход · демо с эффектом присутствия 180°</title>
+<link rel="stylesheet" href="../assets/common.css">
+<style>
+  body { background: radial-gradient(120% 70% at 50% 0%, rgba(122,0,230,.4), #1A003A 60%); min-height: 100vh; }
+  .w { max-width: 960px; margin: 0 auto; padding: 32px 22px 48px; }
+  .hero { margin: 28px 0 26px; }
+  .hl { font-family: var(--display); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #C9BEE0; }
+  h1 { font-family: var(--display); font-size: clamp(28px, 4.4vw, 44px); line-height: 1.12; margin: 10px 0 14px; text-wrap: balance; }
+  p.lead { font-size: 17px; line-height: 1.5; color: #E6DDF5; max-width: 680px; }
+  .pv { border-radius: 16px; overflow: hidden; border: 1px solid rgba(183,140,255,.35); margin: 22px 0; aspect-ratio: 2048/600; background: url(img/pano.jpg) center 30%/cover; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 22px 0; }
+  .c { background: rgba(255,255,255,.06); border: 1px solid rgba(183,140,255,.3); border-radius: 14px; padding: 18px; }
+  .c h3 { font-family: var(--display); font-size: 17px; margin: 6px 0 8px; }
+  .c p { color: #D6CCEA; font-size: 14.5px; line-height: 1.5; margin: 0; }
+  .act { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+  .note { color: #a99cc6; font-size: 13px; margin-top: 22px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="w">
+  <span id="brand"></span>
+  <div class="hero">
+    <div class="hl">Вариант Г · отдельное демо</div>
+    <h1>Доктор, Ваш ход. Приём глазами врача, 180°</h1>
+    <p class="lead">Кабинет снят панорамой 180°. На большом экране камера сама ведёт взгляд врача: к пациенту, к дневнику, к монитору. Аудитория делает ходы с телефона, как с пульта, а камера поворачивается туда, куда решили посмотреть.</p>
+  </div>
+  <div class="pv" role="img" aria-label="Панорама кабинета эндокринолога"></div>
+  <div class="grid">
+    <div class="c"><div class="hl">Экран</div><h3>Эффект присутствия в ролике</h3><p>Плавное движение камеры, лёгкое «дыхание» взгляда, повороты к деталям. Лектор при желании может осмотреться мышью.</p></div>
+    <div class="c"><div class="hl">Телефон</div><h3>Пульт с кнопками А, Б, В</h3><p>Два хода за сцену: куда посмотреть и что сказать пациенту. Без регистрации, по QR-коду.</p></div>
+    <div class="c"><div class="hl">Опция</div><h3>Осмотр на телефоне</h3><p>Экспериментальный режим: врач поворачивает телефон или ведёт пальцем и сам рассматривает кабинет.</p></div>
+  </div>
+  <div class="act">
+    <a class="btn primary" href="screen.html">Открыть большой экран</a>
+    <a class="btn" href="pult.html">Пульт на телефоне</a>
+  </div>
+  <p class="note">Для проверки без аудитории на большом экране есть кнопка «Симулировать голоса». Изображения в демо сгенерированы ИИ и показывают принцип; в проекте это будет съёмка камерой 180° с актёрами.</p>
+</div>
+<script src="../assets/brand.js"></script>
+<script>document.getElementById('brand').innerHTML = brandHTML();</script>
+</body>
+</html>

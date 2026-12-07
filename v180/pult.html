@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1A003A">
+<title>Пульт игрока · Доктор, Ваш ход</title>
+<link rel="stylesheet" href="../assets/common.css">
+<style>
+  html, body { min-height: 100%; background: #1A003A; }
+  body { background: radial-gradient(120% 70% at 50% 0%, rgba(122,0,230,.45), #1A003A 60%); min-height: 100dvh; overflow-x: hidden; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 16px 18px calc(22px + env(safe-area-inset-bottom)); min-height: 100dvh; display: flex; flex-direction: column; }
+  header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; }
+  header .brand { font-size: 16px; }
+  .st { font-size: 12px; color: #C9BEE0; display: inline-flex; gap: 6px; align-items: center; }
+  .hl { font-family: var(--display); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #C9BEE0; }
+  main { flex: 1; display: flex; flex-direction: column; }
+  h1 { font-family: var(--display); font-weight: 600; font-size: 21px; line-height: 1.25; margin: 8px 0 16px; text-wrap: balance; }
+  .pad { display: grid; gap: 14px; }
+  .key { display: grid; grid-template-columns: 76px 1fr; gap: 14px; align-items: center; background: rgba(255,255,255,.06); border: 1.5px solid rgba(183,140,255,.3); border-radius: 18px; padding: 12px 14px 12px 12px; color: #fff; text-align: left; font-size: 16px; line-height: 1.32; }
+  .key .b { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 32px; color: #1A0B33; box-shadow: 0 6px 0 rgba(0,0,0,.4), inset 0 -4px 0 rgba(0,0,0,.18); transition: transform .08s, box-shadow .08s; }
+  .key:active .b { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.4), inset 0 -2px 0 rgba(0,0,0,.18); }
+  .key.sel { border-color: #8CC63F; background: rgba(140,198,63,.12); }
+  .key.dim { opacity: .45; }
+  .done { text-align: center; margin: 18px 0 0; }
+  .done .big { width: 120px; height: 120px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 50px; color: #1A0B33; box-shadow: 0 6px 0 rgba(0,0,0,.4); }
+  .done h2 { font-family: var(--display); font-size: 20px; margin: 0 0 6px; }
+  .box { background: rgba(255,255,255,.08); border: 1px solid rgba(183,140,255,.45); border-radius: 12px; padding: 12px; margin-top: 14px; text-align: center; }
+  .box b { font-family: var(--display); font-size: 22px; display: block; margin-top: 4px; }
+  .wait { margin: auto 0; text-align: center; padding: 30px 0; }
+  .ring { width: 60px; height: 60px; margin: 0 auto 16px; border-radius: 50%; border: 3px solid rgba(183,156,255,.2); border-top-color: #B78CFF; animation: sp 1.4s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .wait h2 { font-family: var(--display); font-weight: 600; font-size: 19px; margin: 0 0 8px; }
+  .note { color: #C9BEE0; font-size: 14px; line-height: 1.45; }
+  .look-btn { margin-top: 18px; width: 100%; padding: 13px; border-radius: 12px; border: 1.5px dashed rgba(183,140,255,.55); background: transparent; color: #E6DDF5; font-size: 15px; font-weight: 600; }
+  .code-in { display: flex; gap: 10px; margin-top: 16px; }
+  .code-in input { text-transform: uppercase; letter-spacing: .2em; font-family: var(--display); font-size: 20px; text-align: center; }
+  footer { font-size: 12px; color: #8a7fa6; text-align: center; margin-top: 16px; line-height: 1.5; }
+  /* режим осмотра */
+  #look { position: fixed; inset: 0; z-index: 10; background: #000; display: none; touch-action: none; }
+  #look.on { display: block; }
+  #pano { position: absolute; top: 0; bottom: 0; left: 0; height: 100%; width: auto; max-width: none; will-change: transform; user-select: none; -webkit-user-drag: none; }
+  #look .top { position: absolute; left: 0; right: 0; top: 0; padding: calc(12px + env(safe-area-inset-top)) 16px 30px; background: linear-gradient(rgba(26,0,58,.9), rgba(26,0,58,0)); display: flex; justify-content: space-between; align-items: center; }
+  #look .bot { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 16px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(26,0,58,0), rgba(26,0,58,.95) 50%); text-align: center; }
+  #look .x { background: rgba(26,0,58,.8); border: 1px solid rgba(183,140,255,.5); color: #fff; border-radius: 99px; padding: 7px 14px; font-size: 14px; font-weight: 600; }
+  #look .bot .t { font-size: 13px; color: #E6DDF5; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span id="brand"></span><span class="st"><span class="dot" id="dot"></span><span id="roomL"></span></span></header>
+  <main id="main"></main>
+  <footer>Пульт анонимный. Без регистрации и установки приложений.</footer>
+</div>
+<div id="look" aria-label="Осмотр кабинета">
+  <img id="pano" src="img/pano.jpg" alt="Кабинет эндокринолога, вид глазами врача" draggable="false">
+  <div class="top"><span class="hl" style="color:#fff">Осмотр кабинета</span><button class="x" id="lookX">Вернуться к пульту</button></div>
+  <div class="bot"><svg width="140" height="78" viewBox="0 0 140 78"><path d="M8 70 A62 62 0 0 1 132 70" stroke="rgba(255,255,255,.35)" stroke-width="5" fill="none" stroke-linecap="round"/><path id="arcP" d="" stroke="#F5B183" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="70" cy="70" r="5" fill="#fff"/></svg><div class="t" id="lookT">Поверните телефон или проведите пальцем, чтобы осмотреться</div></div>
+</div>
+<script src="../assets/brand.js"></script>
+<script src="../assets/rt.js"></script>
+<script>
+(function(){
+  const LET=['А','Б','В'], COL=['#8CC63F','#B78CFF','#F5B183'];
+  const $=(s)=>document.querySelector(s);
+  const esc=(t)=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  $('#brand').innerHTML=brandHTML();
+  const room=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
+  const main=$('#main');
+  if(!room){
+    main.innerHTML='<div class="wait"><h2>Введите код игры</h2><div class="note">Код показан на большом экране рядом с QR-кодом</div><form class="code-in" id="f"><input id="c" maxlength="6" autocomplete="off" aria-label="Код игры"><button class="btn primary">Войти</button></form></div>';
+    $('#f').onsubmit=(e)=>{e.preventDefault();const c=$('#c').value.trim();if(c)location.search='?room='+encodeURIComponent(c.toUpperCase());};
+    return;
+  }
+  $('#roomL').textContent='Игра '+room;
+  const me=RT.voterId(); const my={}; let st=null;
+  const net=RT.connect(room,(m)=>{ if(m.t==='state'){ st=m; draw(); } },(on)=>$('#dot').classList.toggle('on',on));
+  const hello=()=>net.send({t:'hello',voter:me});
+  setTimeout(hello,600); setInterval(()=>{ if(!st) hello(); },6000);
+  const lookBtn='<button class="look-btn" id="lookB">Осмотреть кабинет на телефоне · эксперимент</button>';
+  function draw(){
+    if(!st){ main.innerHTML='<div class="wait"><div class="ring"></div><h2>Подключаемся к игре</h2><div class="note">Если большой экран уже открыт, пульт появится через несколько секунд</div></div>'; return; }
+    const p=st.poll;
+    if(p && p.open){
+      const sel=my[p.key];
+      if(sel!=null){
+        main.innerHTML='<div class="hl" style="text-align:center">Ход '+p.move+' / 2</div><div class="done"><div class="big" style="background:'+COL[sel]+'">'+LET[sel]+'</div><h2>Ход принят</h2><div class="note">'+esc(p.opts[sel])+'</div><div class="box"><span class="hl">Ходы игроков</span><b>'+p.total+'</b></div><button class="look-btn" id="chg">Изменить ход</button></div>'+(p.move===1?lookBtn:'');
+        $('#chg').onclick=()=>{ delete my[p.key]; draw(); };
+      } else {
+        main.innerHTML='<div class="hl">Ход '+p.move+' / 2 · '+(p.move===1?'осмотр':'решение')+'</div><h1>'+esc(p.q)+'</h1><div class="pad">'+p.opts.map((o,i)=>'<button class="key" data-i="'+i+'"><span class="b" style="background:'+COL[i]+'">'+LET[i]+'</span><span>'+esc(o)+'</span></button>').join('')+'</div><div class="note" style="margin-top:12px;text-align:center">Нажмите кнопку — ход засчитан</div>'+(p.move===1?lookBtn:'');
+        main.querySelectorAll('.key').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; my[p.key]=i; if(navigator.vibrate) navigator.vibrate(30); net.send({t:'vote',key:p.key,opt:i,voter:me}); draw(); });
+      }
+    } else if(p && p.closed){
+      const sel=my[p.key]; let w=0; p.counts.forEach((c,i)=>{ if(c>p.counts[w]) w=i; });
+      main.innerHTML='<div class="wait"><div class="hl">Ход '+p.move+' / 2 сделан</div><h2 style="margin-top:10px">Большинство выбрало '+LET[w]+'</h2><div class="note">'+esc(p.opts[w])+(sel!=null?'<br><br>Ваш ход: <b>'+LET[sel]+'</b>':'')+'</div><div class="note" style="margin-top:14px">Смотрите на экран</div></div>'+lookBtn;
+    } else {
+      main.innerHTML='<div class="wait"><div class="ring"></div><h2>Смотрите на экран</h2><div class="note">'+esc(st.label||'')+'<br>Кнопки хода появятся здесь автоматически</div></div>'+lookBtn;
+    }
+    const lb=$('#lookB'); if(lb) lb.onclick=openLook;
+    if(st.pano) $('#pano').src='img/'+(st.pano==='pano'?'pano':st.pano)+'.jpg';
+  }
+  // ---------- осмотр кабинета: гироскоп или палец ----------
+  const img=$('#pano'), look=$('#look'); let off=0.5, base=null, gyro=false, tx0=null;
+  function render(){
+    const W=img.getBoundingClientRect().width, V=innerWidth; const max=Math.max(0,W-V);
+    off=Math.max(0,Math.min(1,off)); img.style.transform='translateX('+(-max*off)+'px)';
+    const span=Math.min(1,V/W), a0=(off*(1-span))*Math.PI-Math.PI/2, a1=a0+span*Math.PI;
+    const p=(a)=>[70+62*Math.sin(a),70-62*Math.cos(a)]; const [x1,y1]=p(a0),[x2,y2]=p(a1);
+    $('#arcP').setAttribute('d','M'+x1.toFixed(1)+' '+y1.toFixed(1)+' A62 62 0 0 1 '+x2.toFixed(1)+' '+y2.toFixed(1));
+  }
+  function onOri(e){
+    if(e.alpha==null) return; gyro=true;
+    if(base==null) base=e.alpha;
+    let d=e.alpha-base; if(d>180) d-=360; if(d<-180) d+=360;
+    off=0.5-d/120; render();
+  }
+  async function openLook(){
+    look.classList.add('on'); off=0.5; base=null; render();
+    try{
+      if(typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function'){
+        const r=await DeviceOrientationEvent.requestPermission(); if(r!=='granted') throw 0;
+      }
+      addEventListener('deviceorientation',onOri);
+    }catch(e){ $('#lookT').textContent='Проведите пальцем, чтобы осмотреться'; }
+  }
+  $('#lookX').onclick=()=>{ look.classList.remove('on'); removeEventListener('deviceorientation',onOri); };
+  look.addEventListener('pointerdown',e=>{ tx0={x:e.clientX,o:off}; });
+  look.addEventListener('pointermove',e=>{ if(!tx0) return; const W=img.getBoundingClientRect().width-innerWidth; if(W>0){ off=tx0.o-(e.clientX-tx0.x)/W; render(); } });
+  addEventListener('pointerup',()=>tx0=null);
+  img.onload=render; addEventListener('resize',render);
+  draw();
+})();
+</script>
+</body>
+</html>
